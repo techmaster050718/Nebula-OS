@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NebulaOS — A Web Desktop</title>
+<style>
+/* ============================================================
+   NebulaOS — A premium browser desktop OS
+   Pure HTML + CSS + Vanilla JavaScript. Single file.
+   Sections:
+     1. Theme variables & themes
+     2. Reset & base
+     3. Boot / lock / login
+     4. Desktop, wallpaper, particles, parallax
+     5. Menu bar
+     6. Dock
+     7. Windows
+     8. Context menu, spotlight, notifications, control center
+     9. Widgets
+    10. App-specific styles
+    11. Animations & responsive
+   ============================================================ */
+
+/* ---------- 1. THEME VARIABLES ---------- */
+:root{
+  --accent: #ff6b9d;
+  --accent-2: #c44bff;
+  --bg-0: #05060a;
+  --bg-1: #0b0d1a;
+  --glass: rgba(20,22,38,0.55);
+  --glass-2: rgba(28,30,52,0.45);
+  --glass-brd: rgba(255,255,255,0.12);
+  --glass-brd-2: rgba(255,255,255,0.06);
+  --txt: #f4f5fb;
+  --txt-dim: rgba(244,245,251,0.62);
+  --txt-faint: rgba(244,245,251,0.38);
+  --shadow: 0 24px 70px rgba(0,0,0,0.55);
+  --radius: 16px;
+  --blur: 28px;
+  --anim: 0.32s;
+  --dock-size: 56px;
+  --font-size: 14px;
+  --win-radius: 14px;
+  --mono: "SF Mono","Menlo","Consolas","Roboto Mono",monospace;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+
+/* Theme palettes (applied via data-theme on <html>) */
+html[data-theme="light"]{
+  --bg-0:#e9ecf5; --bg-1:#f4f6fb;
+  --glass: rgba(255,255,255,0.55); --glass-2: rgba(255,255,255,0.40);
+  --glass-brd: rgba(20,22,40,0.10); --glass-brd-2: rgba(20,22,40,0.05);
+  --txt:#0e1020; --txt-dim: rgba(14,16,32,0.62); --txt-faint: rgba(14,16,32,0.40);
+  --shadow: 0 24px 70px rgba(40,50,90,0.18);
+}
+html[data-theme="midnight"]{ --bg-0:#02030a; --bg-1:#070918; --accent:#5b8cff; --accent-2:#7c5bff; }
+html[data-theme="aurora"]{ --bg-0:#03101a; --bg-1:#04221f; --accent:#2dffc0; --accent-2:#3aa0ff; }
+html[data-theme="neon"]{ --bg-0:#0a0014; --bg-1:#150028; --accent:#ff2bd6; --accent-2:#22e1ff; }
+html[data-theme="ocean"]{ --bg-0:#01101f; --bg-1:#022338; --accent:#2ce0ff; --accent-2:#2a7bff; }
+html[data-theme="sunset"]{ --bg-0:#1a0512; --bg-1:#2a0a1e; --accent:#ff8a3c; --accent-2:#ff3c7a; }
+html[data-theme="purple"]{ --bg-0:#0c0418; --bg-1:#170730; --accent:#b06bff; --accent-2:#7c5bff; }
+html[data-theme="cyberpunk"]{ --bg-0:#0a0010; --bg-1:#16001f; --accent:#00ff9d; --accent-2:#ff00d4; }
+html[data-theme="emerald"]{ --bg-0:#02160e; --bg-1:#04241a; --accent:#27e08a; --accent-2:#2dffb0; }
+html[data-theme="rosegold"]{ --bg-0:#1a0d10; --bg-1:#2a1216; --accent:#f4a8b8; --accent-2:#e0859a; }
+html[data-theme="dark"]{ --bg-0:#05060a; --bg-1:#0b0d1a; }
+
+/* ---------- 2. RESET & BASE ---------- */
+*{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ height:100%; width:100%; overflow:hidden; }
+body{
+  font-family:var(--sans);
+  font-size:var(--font-size);
+  color:var(--txt);
+  background:var(--bg-0);
+  user-select:none;
+  cursor:default;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{ width:9px; height:9px; }
+::-webkit-scrollbar-thumb{ background:rgba(140,150,200,0.35); border-radius:8px; }
+::-webkit-scrollbar-thumb:hover{ background:rgba(140,150,200,0.55); }
+::-webkit-scrollbar-track{ background:transparent; }
+button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+input,textarea{ font-family:inherit; }
+.hidden{ display:none !important; }
+
+/* ---------- 3. BOOT / LOCK / LOGIN ---------- */
+#boot{
+  position:fixed; inset:0; z-index:9999;
+  background:#000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition:opacity 0.9s ease;
+}
+.boot-logo{
+  width:120px; height:120px; position:relative;
+  animation:bootPulse 2.4s ease-in-out infinite;
+}
+.boot-logo .ring{
+  position:absolute; inset:0; border-radius:50%;
+  border:2px solid transparent;
+  background:conic-gradient(from 0deg, var(--accent), var(--accent-2), var(--accent));
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+          mask:radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+  filter:drop-shadow(0 0 18px var(--accent));
+}
+.boot-logo .core{
+  position:absolute; inset:30px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #fff, var(--accent) 60%, var(--accent-2));
+  box-shadow:0 0 40px var(--accent), inset 0 0 20px rgba(255,255,255,0.4);
+}
+@keyframes bootPulse{ 0%,100%{ transform:scale(1); opacity:0.95;} 50%{ transform:scale(1.06); opacity:1;} }
+.boot-name{
+  margin-top:30px; font-size:30px; font-weight:200; letter-spacing:8px;
+  color:#fff; text-transform:uppercase;
+  opacity:0; animation:fadeUp 1s 0.4s ease forwards;
+}
+@keyframes fadeUp{ from{ opacity:0; transform:translateY(10px);} to{ opacity:1; transform:translateY(0);} }
+.boot-bar{
+  margin-top:54px; width:200px; height:3px; border-radius:3px; background:rgba(255,255,255,0.12); overflow:hidden;
+  opacity:0; animation:fadeUp 0.8s 0.8s ease forwards;
+}
+.boot-bar i{ display:block; height:100%; width:0%; border-radius:3px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  box-shadow:0 0 12px var(--accent);
+  transition:width 0.25s linear;
+}
+.boot-hint{ position:absolute; bottom:40px; color:rgba(255,255,255,0.35); font-size:12px; letter-spacing:1px; opacity:0; animation:fadeUp 1s 1.4s ease forwards; }
+
+/* Lock screen */
+#lock{
+  position:fixed; inset:0; z-index:9000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  backdrop-filter:blur(40px) saturate(140%);
+  -webkit-backdrop-filter:blur(40px) saturate(140%);
+  background:rgba(0,0,0,0.25);
+  transition:opacity 0.7s ease, transform 0.7s cubic-bezier(.2,.9,.2,1);
+}
+#lock.unlocking{ opacity:0; transform:scale(1.06); }
+.lock-time{ font-size:96px; font-weight:200; letter-spacing:-2px; text-shadow:0 4px 30px rgba(0,0,0,0.4); }
+.lock-date{ font-size:20px; font-weight:400; color:var(--txt-dim); margin-top:4px; }
+.lock-avatar{
+  width:84px; height:84px; border-radius:50%; margin-top:60px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:flex; align-items:center; justify-content:center; font-size:36px; color:#fff; font-weight:600;
+  box-shadow:0 12px 40px rgba(0,0,0,0.4), 0 0 0 4px rgba(255,255,255,0.08);
+}
+.lock-user{ margin-top:14px; font-size:17px; font-weight:500; }
+.lock-pw{
+  margin-top:18px; display:flex; align-items:center; gap:10px;
+  background:var(--glass); border:1px solid var(--glass-brd); border-radius:14px;
+  padding:8px 8px 8px 16px; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+}
+.lock-pw input{
+  background:none; border:none; outline:none; color:var(--txt); font-size:15px; width:180px;
+}
+.lock-pw input::placeholder{ color:var(--txt-faint); }
+.lock-go{
+  width:34px; height:34px; border-radius:50%; flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; font-size:16px;
+  display:flex; align-items:center; justify-content:center;
+  transition:transform var(--anim) cubic-bezier(.2,.9,.2,1);
+}
+.lock-go:hover{ transform:scale(1.1); }
+.lock-hint{ margin-top:14px; font-size:12px; color:var(--txt-faint); }
+
+/* ---------- 4. DESKTOP / WALLPAPER ---------- */
+#desktop{
+  position:fixed; inset:0; overflow:hidden;
+  opacity:0; transition:opacity 1s ease;
+}
+#desktop.ready{ opacity:1; }
+#wallpaper{ position:absolute; inset:-6%; z-index:0; transition:transform 0.6s cubic-bezier(.2,.9,.2,1); }
+.wp-layer{ position:absolute; inset:0; }
+.wp-1{ background:
+  radial-gradient(900px 700px at 18% 22%, var(--accent) 0%, transparent 55%),
+  radial-gradient(1100px 800px at 82% 78%, var(--accent-2) 0%, transparent 55%),
+  radial-gradient(700px 600px at 60% 40%, rgba(255,255,255,0.10) 0%, transparent 60%),
+  linear-gradient(135deg, var(--bg-0), var(--bg-1));
+  filter:saturate(130%);
+}
+.wp-2{ background:
+  radial-gradient(700px 500px at 70% 20%, rgba(255,255,255,0.08), transparent 60%),
+  radial-gradient(500px 400px at 30% 80%, rgba(255,255,255,0.05), transparent 60%);
+  mix-blend-mode:screen; animation:wpDrift 26s ease-in-out infinite alternate;
+}
+@keyframes wpDrift{ from{ transform:translate3d(-2%,-1%,0) scale(1);} to{ transform:translate3d(2%,1%,0) scale(1.04);} }
+.wp-noise{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+  opacity:0.05; mix-blend-mode:overlay;
+}
+.wp-vignette{ background:radial-gradient(120% 100% at 50% 50%, transparent 60%, rgba(0,0,0,0.35) 100%); }
+#particles{ position:absolute; inset:0; z-index:1; pointer-events:none; }
+#desktop-icons{ position:absolute; inset:0; z-index:2; }
+.desk-icon{
+  position:absolute; width:88px; display:flex; flex-direction:column; align-items:center; gap:6px;
+  padding:8px 4px; border-radius:12px; cursor:default;
+  transition:background var(--anim);
+}
+.desk-icon:hover{ background:rgba(255,255,255,0.08); }
+.desk-icon.sel{ background:rgba(255,255,255,0.14); }
+.desk-icon .di-glyph{ width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:26px; box-shadow:0 6px 18px rgba(0,0,0,0.35); }
+.desk-icon .di-label{ font-size:12px; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.6); text-align:center; max-width:84px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ---------- 5. MENU BAR ---------- */
+#menubar{
+  position:fixed; top:8px; left:50%; transform:translateX(-50%);
+  z-index:6000; height:30px; padding:0 12px;
+  display:flex; align-items:center; gap:4px;
+  background:var(--glass); border:1px solid var(--glass-brd-2); border-radius:16px;
+  backdrop-filter:blur(var(--blur)) saturate(160%); -webkit-backdrop-filter:blur(var(--blur)) saturate(160%);
+  box-shadow:0 6px 24px rgba(0,0,0,0.25);
+  font-size:13px;
+  max-width:calc(100vw - 16px);
+}
+.mb-logo{ display:flex; align-items:center; gap:7px; padding:0 8px; height:24px; border-radius:8px; font-weight:600; }
+.mb-logo .mb-dot{ width:16px; height:16px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff,var(--accent) 55%,var(--accent-2)); box-shadow:0 0 10px var(--accent); }
+.mb-item{ padding:0 9px; height:24px; display:flex; align-items:center; gap:6px; border-radius:8px; color:var(--txt-dim); transition:background var(--anim),color var(--anim); white-space:nowrap; }
+.mb-item:hover{ background:rgba(255,255,255,0.10); color:var(--txt); }
+.mb-item.active{ background:var(--accent); color:#fff; }
+.mb-spacer{ flex:1; }
+.mb-tray{ display:flex; align-items:center; gap:2px; }
+.mb-ic{ width:26px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:8px; color:var(--txt-dim); transition:background var(--anim),color var(--anim); font-size:13px; }
+.mb-ic:hover{ background:rgba(255,255,255,0.10); color:var(--txt); }
+.mb-ic.on{ color:var(--accent); }
+.mb-time{ padding:0 8px; height:24px; display:flex; align-items:center; gap:6px; border-radius:8px; font-variant-numeric:tabular-nums; }
+.mb-time:hover{ background:rgba(255,255,255,0.10); }
+.battery-case{ width:24px; height:12px; border:1.5px solid currentColor; border-radius:3px; position:relative; opacity:0.85; }
+.battery-case::after{ content:""; position:absolute; right:-3px; top:3px; width:2px; height:4px; background:currentColor; border-radius:0 2px 2px 0; }
+.battery-fill{ position:absolute; left:1px; top:1px; bottom:1px; border-radius:1px; background:currentColor; transition:width 0.4s ease; }
+
+/* ---------- 6. DOCK ---------- */
+#dock-wrap{ position:fixed; left:50%; bottom:10px; transform:translateX(-50%); z-index:5000; }
+#dock{
+  display:flex; align-items:flex-end; gap:6px; padding:8px 10px;
+  background:var(--glass); border:1px solid var(--glass-brd-2); border-radius:22px;
+  backdrop-filter:blur(var(--blur)) saturate(160%); -webkit-backdrop-filter:blur(var(--blur)) saturate(160%);
+  box-shadow:0 18px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.10);
+  transition:transform var(--anim) cubic-bezier(.2,.9,.2,1), background var(--anim);
+}
+#dock.left{ flex-direction:column; align-items:center; }
+.dock-sep{ width:1px; align-self:stretch; background:var(--glass-brd-2); margin:4px 2px; }
+.dock-item{
+  position:relative; width:var(--dock-size); height:var(--dock-size);
+  display:flex; align-items:center; justify-content:center;
+  transform-origin:bottom center;
+  transition:transform 0.18s cubic-bezier(.2,.9,.2,1);
+  will-change:transform;
+}
+.dock-icon{
+  width:100%; height:100%; border-radius:14px;
+  display:flex; align-items:center; justify-content:center; font-size:26px;
+  box-shadow:0 8px 20px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
+  transition:box-shadow 0.2s ease;
+  position:relative; overflow:hidden;
+}
+.dock-icon::after{ content:""; position:absolute; inset:0; border-radius:14px; background:linear-gradient(180deg,rgba(255,255,255,0.22),transparent 45%); pointer-events:none; }
+.dock-item:hover .dock-icon{ box-shadow:0 14px 34px rgba(0,0,0,0.45), 0 0 30px var(--accent), inset 0 1px 0 rgba(255,255,255,0.25); }
+.dock-running{ position:absolute; bottom:-3px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background:var(--txt); opacity:0; transition:opacity 0.2s, transform 0.2s; }
+.dock-item.running .dock-running{ opacity:0.9; }
+.dock-bounce{ animation:dockBounce 0.6s cubic-bezier(.3,1.4,.4,1); }
+@keyframes dockBounce{ 0%{transform:translateY(0)} 40%{transform:translateY(-34px)} 70%{transform:translateY(0)} 85%{transform:translateY(-8px)} 100%{transform:translateY(0)} }
+.dock-tip{
+  position:absolute; bottom:calc(100% + 14px); left:50%; transform:translateX(-50%) translateY(6px) scale(0.96);
+  background:var(--glass); border:1px solid var(--glass-brd-2); border-radius:10px; padding:5px 11px;
+  font-size:12px; white-space:nowrap; opacity:0; pointer-events:none;
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); box-shadow:0 6px 20px rgba(0,0,0,0.3);
+  transition:opacity 0.18s, transform 0.18s cubic-bezier(.2,.9,.2,1);
+}
+.dock-item:hover .dock-tip{ opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
+.dock-reflection{ position:absolute; top:100%; left:0; right:0; height:40%; opacity:0.18; transform:scaleY(-1); filter:blur(1px); mask:linear-gradient(to bottom, #000, transparent); -webkit-mask:linear-gradient(to bottom,#000,transparent); pointer-events:none; border-radius:0 0 14px 14px; overflow:hidden; }
+.dock-reflection > div{ width:100%; height:100%; }
+
+/* ---------- 7. WINDOWS ---------- */
+#windows{ position:absolute; inset:0; z-index:100; pointer-events:none; }
+.win{
+  position:absolute; pointer-events:auto;
+  min-width:280px; min-height:180px;
+  background:var(--glass); border:1px solid var(--glass-brd);
+  border-radius:var(--win-radius);
+  backdrop-filter:blur(var(--blur)) saturate(150%); -webkit-backdrop-filter:blur(var(--blur)) saturate(150%);
+  box-shadow:var(--shadow), 0 0 0 0.5px rgba(255,255,255,0.04);
+  display:flex; flex-direction:column; overflow:hidden;
+  transform-origin:center center;
+  transition:box-shadow var(--anim), border-color var(--anim);
+}
+.win.opening{ animation:winOpen var(--anim) cubic-bezier(.2,.9,.2,1); }
+@keyframes winOpen{ from{ opacity:0; transform:scale(0.9) translateY(12px);} to{ opacity:1; transform:scale(1) translateY(0);} }
+.win.closing{ animation:winClose 0.26s ease forwards; }
+@keyframes winClose{ to{ opacity:0; transform:scale(0.92) translateY(8px);} }
+.win.minimizing{ animation:winMin 0.4s cubic-bezier(.5,0,.7,.6) forwards; }
+@keyframes winMin{ to{ opacity:0; transform:translateY(60vh) scale(0.2);} }
+.win.inactive{ box-shadow:0 12px 40px rgba(0,0,0,0.30); }
+.win.inactive .win-titlebar{ opacity:0.62; }
+.win.maximized{ border-radius:0; }
+.win-titlebar{
+  height:38px; flex:none; display:flex; align-items:center; gap:10px; padding:0 12px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.06), transparent);
+  border-bottom:1px solid var(--glass-brd-2);
+  cursor:grab;
+}
+.win-titlebar:active{ cursor:grabbing; }
+.win-traffic{ display:flex; gap:8px; }
+.wt{ width:12px; height:12px; border-radius:50%; position:relative; transition:filter 0.2s; }
+.wt::before{ content:""; position:absolute; inset:0; border-radius:50%; opacity:0; transition:opacity 0.2s; background-position:center; background-size:8px; background-repeat:no-repeat; }
+.win-traffic:hover .wt::before{ opacity:1; }
+.wt.close{ background:#ff5f57; } .wt.close::before{ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='M1 1l6 6M7 1L1 7' stroke='%234d0000' stroke-width='1.4' stroke-linecap='round'/></svg>"); }
+.wt.min{ background:#febc2e; } .wt.min::before{ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='M1 4h6' stroke='%235a3a00' stroke-width='1.4' stroke-linecap='round'/></svg>"); }
+.wt.max{ background:#28c840; } .wt.max::before{ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='M2 2.6v2.8h4V2.6z M1.4 3.2h.6 M5.4 3.2h1.2 M1.4 4.8h1.2 M5 4.8h.6' stroke='%23003a00' stroke-width='1' fill='none'/></svg>"); }
+.win-traffic{ transition:opacity 0.2s; }
+.win-title{ font-size:13px; font-weight:600; color:var(--txt-dim); flex:1; text-align:center; pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.win-body{ flex:1; overflow:auto; position:relative; }
+.win-resize{ position:absolute; z-index:5; }
+.wr-r{ right:0; top:0; width:6px; height:100%; cursor:ew-resize; }
+.wr-b{ left:0; bottom:0; width:100%; height:6px; cursor:ns-resize; }
+.wr-l{ left:0; top:0; width:6px; height:100%; cursor:ew-resize; }
+.wr-t{ left:0; top:0; width:100%; height:6px; cursor:ns-resize; }
+.wr-br{ right:0; bottom:0; width:14px; height:14px; cursor:nwse-resize; }
+.wr-bl{ left:0; bottom:0; width:14px; height:14px; cursor:nesw-resize; }
+.wr-tr{ right:0; top:0; width:14px; height:14px; cursor:nesw-resize; }
+.wr-tl{ left:0; top:0; width:14px; height:14px; cursor:nwse-resize; }
+
+/* ---------- 8. CONTEXT MENU / SPOTLIGHT / NOTIFS / CONTROL ---------- */
+.ctx-menu{
+  position:fixed; z-index:8000; min-width:200px; padding:6px;
+  background:var(--glass); border:1px solid var(--glass-brd); border-radius:12px;
+  backdrop-filter:blur(30px) saturate(160%); -webkit-backdrop-filter:blur(30px) saturate(160%);
+  box-shadow:0 16px 40px rgba(0,0,0,0.4);
+  animation:ctxIn 0.16s cubic-bezier(.2,.9,.2,1);
+}
+@keyframes ctxIn{ from{ opacity:0; transform:scale(0.96) translateY(-4px);} to{ opacity:1; transform:scale(1) translateY(0);} }
+.ctx-item{ display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:8px; font-size:13px; color:var(--txt); transition:background var(--anim); }
+.ctx-item:hover{ background:var(--accent); color:#fff; }
+.ctx-item .ctx-ic{ width:18px; text-align:center; opacity:0.8; }
+.ctx-sep{ height:1px; background:var(--glass-brd-2); margin:5px 6px; }
+
+#spotlight{
+  position:fixed; inset:0; z-index:7000; display:flex; align-items:flex-start; justify-content:center;
+  padding-top:14vh; background:rgba(0,0,0,0.25); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  opacity:0; pointer-events:none; transition:opacity var(--anim);
+}
+#spotlight.show{ opacity:1; pointer-events:auto; }
+.spot-box{
+  width:min(640px,92vw); background:var(--glass); border:1px solid var(--glass-brd); border-radius:18px;
+  backdrop-filter:blur(40px) saturate(160%); -webkit-backdrop-filter:blur(40px) saturate(160%);
+  box-shadow:0 30px 80px rgba(0,0,0,0.5); overflow:hidden;
+  transform:translateY(-12px) scale(0.98); transition:transform var(--anim) cubic-bezier(.2,.9,.2,1);
+}
+#spotlight.show .spot-box{ transform:translateY(0) scale(1); }
+.spot-input{ display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--glass-brd-2); }
+.spot-input .si-ic{ font-size:18px; color:var(--txt-faint); }
+.spot-input input{ flex:1; background:none; border:none; outline:none; color:var(--txt); font-size:22px; }
+.spot-input input::placeholder{ color:var(--txt-faint); }
+.spot-results{ max-height:50vh; overflow:auto; padding:8px; }
+.spot-group{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--txt-faint); padding:6px 10px 4px; }
+.spot-res{ display:flex; align-items:center; gap:12px; padding:8px 10px; border-radius:10px; transition:background var(--anim); }
+.spot-res:hover, .spot-res.sel{ background:var(--accent); color:#fff; }
+.spot-res .sr-ic{ width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; flex:none; }
+.spot-res .sr-meta{ font-size:12px; color:var(--txt-faint); }
+.spot-res:hover .sr-meta, .spot-res.sel .sr-meta{ color:rgba(255,255,255,0.8); }
+
+#notif-stack{ position:fixed; top:46px; right:14px; z-index:6500; display:flex; flex-direction:column; gap:10px; width:330px; max-width:90vw; pointer-events:none; }
+.notif{
+  pointer-events:auto; background:var(--glass); border:1px solid var(--glass-brd); border-radius:16px; padding:12px 14px;
+  backdrop-filter:blur(30px) saturate(160%); -webkit-backdrop-filter:blur(30px) saturate(160%);
+  box-shadow:0 14px 40px rgba(0,0,0,0.35);
+  display:flex; gap:12px; align-items:flex-start;
+  animation:notifIn 0.4s cubic-bezier(.2,1.3,.4,1);
+  transition:transform 0.3s, opacity 0.3s;
+}
+.notif.out{ transform:translateX(120%); opacity:0; }
+@keyframes notifIn{ from{ opacity:0; transform:translateX(120%) scale(0.95);} to{ opacity:1; transform:translateX(0) scale(1);} }
+.notif .n-ic{ width:34px; height:34px; border-radius:9px; flex:none; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.notif .n-body{ flex:1; min-width:0; }
+.notif .n-title{ font-size:13px; font-weight:600; }
+.notif .n-msg{ font-size:12px; color:var(--txt-dim); margin-top:2px; line-height:1.4; }
+.notif .n-close{ color:var(--txt-faint); font-size:14px; padding:2px; }
+
+#control{
+  position:fixed; top:46px; right:14px; z-index:6600; width:330px; max-width:90vw;
+  background:var(--glass); border:1px solid var(--glass-brd); border-radius:18px; padding:14px;
+  backdrop-filter:blur(40px) saturate(160%); -webkit-backdrop-filter:blur(40px) saturate(160%);
+  box-shadow:0 20px 60px rgba(0,0,0,0.4);
+  opacity:0; pointer-events:none; transform:translateY(-8px) scale(0.98); transition:opacity var(--anim), transform var(--anim) cubic-bezier(.2,.9,.2,1);
+}
+#control.show{ opacity:1; pointer-events:auto; transform:translateY(0) scale(1); }
+.cc-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.cc-tile{ background:var(--glass-2); border:1px solid var(--glass-brd-2); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; transition:background var(--anim); cursor:pointer; }
+.cc-tile:hover{ background:rgba(255,255,255,0.08); }
+.cc-tile.on{ background:var(--accent); color:#fff; }
+.cc-tile .ct-top{ display:flex; align-items:center; gap:8px; }
+.cc-tile .ct-ic{ width:28px; height:28px; border-radius:8px; background:rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center; font-size:14px; }
+.cc-tile.on .ct-ic{ background:rgba(255,255,255,0.25); }
+.cc-tile .ct-label{ font-size:12px; font-weight:500; }
+.cc-slider{ padding:10px 12px; }
+.cc-slider .cs-label{ font-size:11px; color:var(--txt-dim); margin-bottom:6px; display:flex; justify-content:space-between; }
+.cc-row{ display:flex; align-items:center; gap:10px; }
+.range{ -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:6px; background:rgba(255,255,255,0.15); outline:none; }
+.range::-webkit-slider-thumb{ -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,0.4); cursor:pointer; }
+.range::-moz-range-thumb{ width:16px; height:16px; border:none; border-radius:50%; background:#fff; cursor:pointer; }
+
+/* ---------- 9. WIDGETS ---------- */
+#widgets{ position:absolute; top:50px; right:20px; z-index:50; display:flex; flex-direction:column; gap:14px; width:230px; }
+.widget{ background:var(--glass); border:1px solid var(--glass-brd-2); border-radius:16px; padding:14px; backdrop-filter:blur(24px) saturate(150%); -webkit-backdrop-filter:blur(24px) saturate(150%); box-shadow:0 10px 30px rgba(0,0,0,0.25); }
+.w-title{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--txt-faint); margin-bottom:8px; }
+.w-clock-time{ font-size:36px; font-weight:200; font-variant-numeric:tabular-nums; }
+.w-clock-date{ font-size:12px; color:var(--txt-dim); }
+.w-weather{ display:flex; align-items:center; gap:10px; }
+.w-weather .ww-temp{ font-size:30px; font-weight:300; }
+.w-weather .ww-meta{ font-size:11px; color:var(--txt-dim); line-height:1.4; }
+.w-stat{ display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--txt-dim); margin-top:6px; }
+.w-bar{ height:5px; border-radius:5px; background:rgba(255,255,255,0.12); overflow:hidden; margin-top:4px; }
+.w-bar i{ display:block; height:100%; border-radius:5px; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition:width 0.6s ease; }
+.w-cal-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:12px; font-weight:600; }
+.w-cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center; }
+.w-cal-grid span{ font-size:10px; padding:2px 0; border-radius:4px; color:var(--txt-dim); }
+.w-cal-grid span.today{ background:var(--accent); color:#fff; font-weight:600; }
+.w-fps{ font-size:22px; font-weight:300; font-variant-numeric:tabular-nums; }
+.w-note{ font-size:12px; color:var(--txt-dim); line-height:1.4; min-height:40px; }
+
+/* ---------- 10. APP STYLES ---------- */
+.app-root{ height:100%; display:flex; flex-direction:column; color:var(--txt); background:transparent; }
+.app-root.padded{ padding:16px; }
+.app-toolbar{ display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--glass-brd-2); flex:none; }
+.app-sidebar{ width:200px; flex:none; border-right:1px solid var(--glass-brd-2); padding:10px; overflow:auto; }
+.app-main{ flex:1; overflow:auto; }
+.split{ display:flex; flex:1; min-height:0; }
+.sb-item{ display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; font-size:13px; color:var(--txt-dim); cursor:pointer; transition:background var(--anim),color var(--anim); }
+.sb-item:hover{ background:rgba(255,255,255,0.06); color:var(--txt); }
+.sb-item.active{ background:var(--accent); color:#fff; }
+.btn{ padding:7px 14px; border-radius:9px; background:var(--glass-2); border:1px solid var(--glass-brd-2); font-size:13px; transition:transform var(--anim),background var(--anim); }
+.btn:hover{ background:rgba(255,255,255,0.10); transform:translateY(-1px); }
+.btn.primary{ background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; border:none; }
+.field{ width:100%; padding:8px 11px; border-radius:9px; background:rgba(0,0,0,0.18); border:1px solid var(--glass-brd-2); color:var(--txt); font-size:13px; outline:none; }
+.field:focus{ border-color:var(--accent); }
+
+/* Finder */
+.finder-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:12px; padding:16px; }
+.finder-item{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border-radius:10px; transition:background var(--anim); }
+.finder-item:hover{ background:rgba(255,255,255,0.08); }
+.finder-item .fi-ic{ width:56px; height:46px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:26px; }
+.finder-item .fi-name{ font-size:11px; text-align:center; max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Notes */
+.notes-wrap{ display:flex; height:100%; }
+.notes-list{ width:200px; flex:none; border-right:1px solid var(--glass-brd-2); overflow:auto; }
+.notes-list .nl-item{ padding:10px 12px; border-bottom:1px solid var(--glass-brd-2); cursor:pointer; }
+.notes-list .nl-item.active{ background:rgba(255,255,255,0.08); }
+.notes-list .nl-item .nlt{ font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.notes-list .nl-item .nlp{ font-size:11px; color:var(--txt-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.notes-editor{ flex:1; display:flex; flex-direction:column; }
+.notes-editor textarea{ flex:1; background:none; border:none; outline:none; resize:none; padding:16px; color:var(--txt); font-size:14px; line-height:1.6; font-family:var(--sans); }
+
+/* Calculator */
+.calc{ display:flex; flex-direction:column; height:100%; padding:12px; gap:10px; }
+.calc-disp{ flex:1; display:flex; align-items:flex-end; justify-content:flex-end; padding:16px; font-size:40px; font-weight:200; font-variant-numeric:tabular-nums; overflow:hidden; }
+.calc-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.calc-btn{ padding:16px 0; border-radius:12px; background:var(--glass-2); font-size:18px; transition:transform 0.08s, background var(--anim); border:1px solid var(--glass-brd-2); }
+.calc-btn:hover{ background:rgba(255,255,255,0.12); }
+.calc-btn:active{ transform:scale(0.94); }
+.calc-btn.op{ background:var(--accent); color:#fff; border:none; }
+.calc-btn.fn{ background:rgba(255,255,255,0.08); color:var(--txt-dim); }
+.calc-btn.zero{ grid-column:span 2; }
+
+/* Terminal */
+.term{ height:100%; background:rgba(0,0,0,0.45); color:#7dffb0; font-family:var(--mono); font-size:13px; padding:14px; overflow:auto; line-height:1.5; }
+.term .t-line{ white-space:pre-wrap; word-break:break-word; }
+.term .t-prompt{ color:var(--accent); }
+.term .t-user{ color:#7dffb0; }
+.term .t-path{ color:#5bb4ff; }
+.term .t-input{ background:none; border:none; outline:none; color:#7dffb0; font-family:var(--mono); font-size:13px; width:80%; caret-color:#7dffb0; }
+.term .t-err{ color:#ff7d7d; }
+.term .t-dim{ color:rgba(255,255,255,0.45); }
+.term .t-acc{ color:var(--accent); }
+
+/* Browser */
+.browser-bar{ display:flex; gap:8px; padding:10px; border-bottom:1px solid var(--glass-brd-2); align-items:center; }
+.browser-bar .b-url{ flex:1; padding:7px 12px; border-radius:20px; background:rgba(0,0,0,0.2); border:1px solid var(--glass-brd-2); font-size:12px; color:var(--txt); outline:none; }
+.browser-view{ flex:1; overflow:auto; padding:30px; }
+.browser-page{ max-width:680px; margin:0 auto; }
+.browser-page h1{ font-size:34px; font-weight:700; margin-bottom:8px; }
+.browser-page p{ color:var(--txt-dim); line-height:1.7; margin:12px 0; }
+.browser-card{ display:flex; gap:12px; padding:14px; border-radius:14px; background:var(--glass-2); border:1px solid var(--glass-brd-2); margin:10px 0; }
+
+/* Music */
+.music{ display:flex; flex-direction:column; height:100%; }
+.music-art{ flex:1; display:flex; align-items:center; justify-content:center; }
+.music-disc{ width:180px; height:180px; border-radius:50%; background:radial-gradient(circle at 50% 50%, #000 28%, var(--accent) 29%, var(--accent-2) 70%, #000 71%); box-shadow:0 20px 50px rgba(0,0,0,0.5); animation:spin 8s linear infinite; position:relative; }
+.music-disc.paused{ animation-play-state:paused; }
+.music-disc::after{ content:""; position:absolute; inset:42%; border-radius:50%; background:#111; box-shadow:inset 0 0 8px #000; }
+@keyframes spin{ to{ transform:rotate(360deg);} }
+.music-info{ text-align:center; padding:10px; }
+.music-info .mi-t{ font-size:16px; font-weight:600; }
+.music-info .mi-a{ font-size:12px; color:var(--txt-dim); }
+.music-ctrl{ display:flex; align-items:center; justify-content:center; gap:18px; padding:14px; }
+.music-ctrl .mc-btn{ width:40px; height:40px; border-radius:50%; background:var(--glass-2); display:flex; align-items:center; justify-content:center; font-size:14px; }
+.music-ctrl .mc-btn.play{ width:52px; height:52px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; font-size:18px; }
+.music-prog{ height:4px; border-radius:4px; background:rgba(255,255,255,0.12); margin:0 16px 8px; overflow:hidden; }
+.music-prog i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); }
+
+/* Photos */
+.photos-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; padding:12px; }
+.photo{ aspect-ratio:1; border-radius:10px; cursor:pointer; transition:transform var(--anim); position:relative; overflow:hidden; }
+.photo:hover{ transform:scale(1.04); }
+.photo .ph-label{ position:absolute; bottom:0; left:0; right:0; padding:5px 8px; font-size:10px; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,0.6)); }
+
+/* Settings */
+.set-wrap{ display:flex; height:100%; }
+.set-side{ width:200px; flex:none; border-right:1px solid var(--glass-brd-2); padding:10px; overflow:auto; }
+.set-main{ flex:1; overflow:auto; padding:20px; }
+.set-section{ margin-bottom:24px; }
+.set-section h3{ font-size:14px; font-weight:600; margin-bottom:12px; }
+.set-row{ display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--glass-brd-2); }
+.set-row .sr-label{ font-size:13px; }
+.set-row .sr-desc{ font-size:11px; color:var(--txt-faint); margin-top:2px; }
+.swatch-grid{ display:flex; flex-wrap:wrap; gap:10px; }
+.swatch{ width:34px; height:34px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:transform var(--anim); }
+.swatch:hover{ transform:scale(1.12); }
+.swatch.active{ border-color:#fff; transform:scale(1.1); }
+.theme-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:10px; }
+.theme-card{ border-radius:12px; overflow:hidden; cursor:pointer; border:2px solid transparent; transition:transform var(--anim); }
+.theme-card:hover{ transform:translateY(-2px); }
+.theme-card.active{ border-color:var(--accent); }
+.theme-card .tc-prev{ height:50px; }
+.theme-card .tc-name{ font-size:11px; padding:5px; text-align:center; background:var(--glass-2); }
+.switch{ width:40px; height:22px; border-radius:20px; background:rgba(255,255,255,0.18); position:relative; cursor:pointer; transition:background var(--anim); }
+.switch.on{ background:var(--accent); }
+.switch::after{ content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform var(--anim) cubic-bezier(.2,1.3,.4,1); box-shadow:0 1px 4px rgba(0,0,0,0.3); }
+.switch.on::after{ transform:translateX(18px); }
+
+/* Activity monitor */
+.am-row{ display:flex; align-items:center; gap:10px; padding:8px 14px; border-bottom:1px solid var(--glass-brd-2); }
+.am-name{ width:120px; font-size:12px; }
+.am-bar{ flex:1; height:8px; border-radius:8px; background:rgba(255,255,255,0.10); overflow:hidden; }
+.am-bar i{ display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition:width 0.5s ease; }
+.am-val{ width:60px; text-align:right; font-size:12px; font-variant-numeric:tabular-nums; }
+.am-chart{ height:120px; padding:10px 14px; }
+.am-chart canvas{ width:100%; height:100%; }
+
+/* Weather app */
+.weather-app{ padding:20px; }
+.weather-big{ text-align:center; padding:20px 0; }
+.weather-big .wb-temp{ font-size:70px; font-weight:100; }
+.weather-big .wb-loc{ font-size:18px; }
+.weather-big .wb-cond{ font-size:14px; color:var(--txt-dim); }
+.weather-fc{ display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:20px; }
+.weather-fc .wf{ text-align:center; padding:12px 6px; border-radius:12px; background:var(--glass-2); border:1px solid var(--glass-brd-2); }
+.weather-fc .wf .wfd{ font-size:11px; color:var(--txt-dim); }
+.weather-fc .wf .wft{ font-size:16px; font-weight:600; margin-top:4px; }
+
+/* Calendar app */
+.cal-wrap{ display:flex; flex-direction:column; height:100%; }
+.cal-head{ display:flex; justify-content:space-between; align-items:center; padding:14px; }
+.cal-grid{ flex:1; display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:var(--glass-brd-2); margin:0 10px 10px; border-radius:10px; overflow:hidden; }
+.cal-dh{ background:var(--glass-2); padding:8px; text-align:center; font-size:11px; color:var(--txt-dim); }
+.cal-day{ background:var(--glass); padding:8px; min-height:50px; font-size:12px; }
+.cal-day.dim{ opacity:0.3; }
+.cal-day.today{ background:var(--accent); color:#fff; }
+
+/* Clock app */
+.clock-app{ padding:20px; text-align:center; }
+.clock-big{ font-size:64px; font-weight:100; font-variant-numeric:tabular-nums; }
+.clock-face{ width:200px; height:200px; border-radius:50%; border:2px solid var(--glass-brd); margin:20px auto; position:relative; }
+.clock-hand{ position:absolute; left:50%; bottom:50%; transform-origin:bottom center; background:#fff; border-radius:4px; }
+.world-clock{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:20px; }
+.wc-item{ padding:12px; border-radius:12px; background:var(--glass-2); border:1px solid var(--glass-brd-2); text-align:left; }
+.wc-item .wci-city{ font-size:12px; color:var(--txt-dim); }
+.wc-item .wci-time{ font-size:22px; font-weight:300; font-variant-numeric:tabular-nums; }
+
+/* Code editor */
+.code-wrap{ display:flex; flex-direction:column; height:100%; }
+.code-tabs{ display:flex; gap:2px; padding:6px 6px 0; background:var(--glass-2); }
+.code-tab{ padding:6px 14px; font-size:12px; border-radius:8px 8px 0 0; background:rgba(255,255,255,0.05); cursor:pointer; }
+.code-tab.active{ background:var(--glass); }
+.code-area{ flex:1; display:flex; background:rgba(0,0,0,0.3); overflow:auto; }
+.code-lines{ padding:8px 10px; text-align:right; color:var(--txt-faint); font-size:12px; font-family:var(--mono); user-select:none; }
+.code-content{ flex:1; padding:8px 12px; font-family:var(--mono); font-size:12px; line-height:1.6; white-space:pre; }
+.code-content .k{ color:#ff79c6; } .code-content .s{ color:#f1fa8c; } .code-content .c{ color:#6272a4; } .code-content .f{ color:#50fa7b; } .code-content .n{ color:#bd93f9; }
+
+/* App store */
+.store-hero{ padding:20px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; border-radius:14px; margin:14px; }
+.store-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; padding:14px; }
+.store-app{ padding:14px; border-radius:14px; background:var(--glass-2); border:1px solid var(--glass-brd-2); text-align:center; transition:transform var(--anim); }
+.store-app:hover{ transform:translateY(-3px); }
+.store-app .sa-ic{ width:50px; height:50px; border-radius:12px; margin:0 auto 8px; display:flex; align-items:center; justify-content:center; font-size:24px; }
+.store-app .sa-name{ font-size:13px; font-weight:600; }
+.store-app .sa-desc{ font-size:11px; color:var(--txt-faint); margin:4px 0 8px; }
+
+/* Theme studio */
+.ts-swatch{ display:flex; gap:20px; padding:16px; flex-wrap:wrap; }
+.ts-color{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+.ts-color input{ width:50px; height:50px; border:none; border-radius:12px; background:none; cursor:pointer; }
+.ts-color label{ font-size:11px; color:var(--txt-dim); }
+.ts-presets{ display:flex; gap:8px; flex-wrap:wrap; padding:0 16px 16px; }
+
+/* Generic list */
+.gen-list{ padding:8px; }
+.gen-list .gl-item{ display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; }
+.gen-list .gl-item:hover{ background:rgba(255,255,255,0.06); }
+
+/* Downloads/Trash */
+.dl-item{ display:flex; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid var(--glass-brd-2); }
+.dl-item .di-ic{ width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:18px; background:var(--glass-2); }
+.dl-item .di-info{ flex:1; }
+.dl-item .di-name{ font-size:13px; }
+.dl-item .di-meta{ font-size:11px; color:var(--txt-faint); }
+.dl-prog{ height:4px; border-radius:4px; background:rgba(255,255,255,0.12); overflow:hidden; width:120px; }
+
+/* About */
+.about{ padding:30px; text-align:center; }
+.about-logo{ width:90px; height:90px; border-radius:24px; margin:0 auto 16px; background:radial-gradient(circle at 35% 30%,#fff,var(--accent) 55%,var(--accent-2)); box-shadow:0 12px 40px rgba(0,0,0,0.4); }
+.about h2{ font-size:24px; font-weight:600; }
+.about p{ color:var(--txt-dim); margin-top:6px; }
+.about .ab-row{ display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--glass-brd-2); font-size:13px; max-width:380px; margin:0 auto; }
+.about .ab-row span:last-child{ color:var(--txt-dim); }
+
+/* Wallpaper picker */
+.wp-picker{ display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; padding:14px; }
+.wp-opt{ height:80px; border-radius:12px; cursor:pointer; border:2px solid transparent; transition:transform var(--anim); }
+.wp-opt:hover{ transform:scale(1.04); }
+.wp-opt.active{ border-color:#fff; }
+
+/* FPS counter */
+#fps-counter{ position:fixed; bottom:14px; right:14px; z-index:5800; font-size:11px; color:var(--txt-faint); font-variant-numeric:tabular-nums; background:var(--glass); padding:3px 8px; border-radius:8px; border:1px solid var(--glass-brd-2); pointer-events:none; }
+
+/* alt-tab switcher */
+#alttab{ position:fixed; inset:0; z-index:7500; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.3); backdrop-filter:blur(10px); opacity:0; pointer-events:none; transition:opacity var(--anim); }
+#alttab.show{ opacity:1; }
+.alttab-strip{ display:flex; gap:14px; padding:20px; }
+.alttab-thumb{ width:180px; height:120px; border-radius:12px; background:var(--glass); border:2px solid var(--glass-brd); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; transition:transform var(--anim); }
+.alttab-thumb.sel{ transform:scale(1.08); border-color:var(--accent); }
+.alttab-thumb .at-ic{ font-size:30px; }
+.alttab-thumb .at-name{ font-size:12px; }
+
+/* ---------- 11. ANIMATIONS / RESPONSIVE ---------- */
+.fade-in{ animation:fadeIn var(--anim) ease; }
+@keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+.scale-in{ animation:scaleIn var(--anim) cubic-bezier(.2,.9,.2,1); }
+@keyframes scaleIn{ from{opacity:0; transform:scale(0.95);} to{opacity:1; transform:scale(1);} }
+
+@media (max-width:768px){
+  #widgets{ display:none; }
+  .menu-hide-sm{ display:none; }
+  #dock{ padding:6px 8px; gap:4px; }
+}
+@media (max-width:520px){
+  .lock-time{ font-size:64px; }
+  .mb-item{ display:none; }
+}
+
+/* reduced motion */
+@media (prefers-reduced-motion:reduce){
+  *{ animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ BOOT ============ -->
+<div id="boot">
+  <div class="boot-logo"><div class="ring"></div><div class="core"></div></div>
+  <div class="boot-name">NebulaOS</div>
+  <div class="boot-bar"><i id="bootBar"></i></div>
+  <div class="boot-hint">Starting your workspace</div>
+</div>
+
+<!-- ============ LOCK ============ -->
+<div id="lock" class="hidden">
+  <div class="lock-time" id="lockTime">--:--</div>
+  <div class="lock-date" id="lockDate">—</div>
+  <div class="lock-avatar" id="lockAvatar">N</div>
+  <div class="lock-user" id="lockUser"> Nebula User</div>
+  <div class="lock-pw">
+    <input type="password" id="lockInput" placeholder="Enter password" autocomplete="off">
+    <button class="lock-go" id="lockGo">→</button>
+  </div>
+  <div class="lock-hint">Press Enter or click → (any password works)</div>
+</div>
+
+<!-- ============ DESKTOP ============ -->
+<div id="desktop">
+  <div id="wallpaper">
+    <div class="wp-layer wp-1"></div>
+    <div class="wp-layer wp-2"></div>
+    <div class="wp-layer wp-noise"></div>
+    <div class="wp-layer wp-vignette"></div>
+  </div>
+  <canvas id="particles"></canvas>
+  <div id="desktop-icons"></div>
+
+  <!-- Menu Bar -->
+  <div id="menubar">
+    <div class="mb-logo" id="mbLogo"><span class="mb-dot"></span><span>Nebula</span></div>
+    <div class="mb-item" data-menu="file">Finder</div>
+    <div class="mb-item" data-menu="file">File</div>
+    <div class="mb-item" data-menu="edit">Edit</div>
+    <div class="mb-item menu-hide-sm" data-menu="view">View</div>
+    <div class="mb-item menu-hide-sm" data-menu="go">Go</div>
+    <div class="mb-item menu-hide-sm" data-menu="window">Window</div>
+    <div class="mb-item" data-menu="help">Help</div>
+    <div class="mb-spacer"></div>
+    <div class="mb-tray">
+      <div class="mb-ic" id="mbBattery" title="Battery"><div class="battery-case"><div class="battery-fill" style="width:78%"></div></div></div>
+      <div class="mb-ic" id="mbWifi" title="Wi-Fi">📶</div>
+      <div class="mb-ic" id="mbSearch" title="Search">🔍</div>
+      <div class="mb-ic" id="mbControl" title="Control Center">icontrol</div>
+      <div class="mb-ic" id="mbNotif" title="Notifications">🔔</div>
+      <div class="mb-time" id="mbTime">--:--</div>
+    </div>
+  </div>
+
+  <!-- Widgets -->
+  <div id="widgets">
+    <div class="widget" id="wClock">
+      <div class="w-title">Clock</div>
+      <div class="w-clock-time" id="wClockTime">--:--</div>
+      <div class="w-clock-date" id="wClockDate">—</div>
+    </div>
+    <div class="widget" id="wWeather">
+      <div class="w-title">Weather</div>
+      <div class="w-weather">
+        <div style="font-size:30px">⛅</div>
+        <div><div class="ww-temp" id="wWTemp">22°</div><div class="ww-meta" id="wWMeta">San Francisco<br>Partly Cloudy</div></div>
+      </div>
+    </div>
+    <div class="widget" id="wCal">
+      <div class="w-cal-head"><span id="wCalMonth">—</span></div>
+      <div class="w-cal-grid" id="wCalGrid"></div>
+    </div>
+    <div class="widget" id="wSys">
+      <div class="w-title">System</div>
+      <div class="w-stat"><span>CPU</span><span id="wCpuVal">0%</span></div>
+      <div class="w-bar"><i id="wCpuBar"></i></div>
+      <div class="w-stat"><span>RAM</span><span id="wRamVal">0%</span></div>
+      <div class="w-bar"><i id="wRamBar"></i></div>
+    </div>
+    <div class="widget" id="wFps">
+      <div class="w-title">Performance</div>
+      <div class="w-fps"><span id="wFpsVal">60</span> <span style="font-size:12px;color:var(--txt-faint)">FPS</span></div>
+    </div>
+    <div class="widget" id="wNote">
+      <div class="w-title">Sticky Note</div>
+      <div class="w-note" contenteditable="true" id="wNoteBody">Welcome to NebulaOS! Click here to jot a quick note.</div>
+    </div>
+  </div>
+
+  <!-- Windows container -->
+  <div id="windows"></div>
+
+  <!-- Dock -->
+  <div id="dock-wrap">
+    <div id="dock"></div>
+  </div>
+</div>
+
+<!-- Notifications -->
+<div id="notif-stack"></div>
+
+<!-- Control Center -->
+<div id="control">
+  <div class="cc-grid">
+    <div class="cc-tile" id="ccWifi"><div class="ct-top"><div class="ct-ic">📶</div><div class="ct-label">Wi-Fi</div></div><div style="font-size:11px;color:var(--txt-dim)" id="ccWifiName">NebulaNet</div></div>
+    <div class="cc-tile" id="ccBt"><div class="ct-top"><div class="ct-ic">🔵</div><div class="ct-label">Bluetooth</div></div><div style="font-size:11px;color:var(--txt-dim)">On</div></div>
+    <div class="cc-tile" id="ccDark"><div class="ct-top"><div class="ct-ic">🌙</div><div class="ct-label">Dark Mode</div></div></div>
+    <div class="cc-tile" id="ccFocus"><div class="ct-top"><div class="ct-ic">🔕</div><div class="ct-label">Focus</div></div></div>
+    <div class="cc-tile" id="ccNight"><div class="ct-top"><div class="ct-ic">🌇</div><div class="ct-label">Night Shift</div></div></div>
+    <div class="cc-tile" id="ccAir"><div class="ct-top"><div class="ct-ic">✈️</div><div class="ct-label">Airplane</div></div></div>
+  </div>
+  <div class="cc-slider" style="margin-top:10px">
+    <div class="cs-label"><span>🔆 Brightness</span><span id="ccBrightVal">80%</span></div>
+    <input type="range" class="range" id="ccBright" min="20" max="100" value="80">
+  </div>
+  <div class="cc-slider">
+    <div class="cs-label"><span>🔊 Volume</span><span id="ccVolVal">60%</span></div>
+    <input type="range" class="range" id="ccVol" min="0" max="100" value="60">
+  </div>
+</div>
+
+<!-- Spotlight -->
+<div id="spotlight">
+  <div class="spot-box">
+    <div class="spot-input"><span class="si-ic">🔍</span><input type="text" id="spotInput" placeholder="Search apps, commands..." autocomplete="off"></div>
+    <div class="spot-results" id="spotResults"></div>
+  </div>
+</div>
+
+<!-- Alt-tab -->
+<div id="alttab"><div class="alttab-strip" id="alttabStrip"></div></div>
+
+<!-- FPS counter -->
+<div id="fps-counter">60 FPS</div>
+
+<script>
+/* ============================================================
+   NebulaOS — JavaScript core
+   ============================================================ */
+(function(){
+'use strict';
+
+/* ---------- UTILITIES ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; };
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const rand = (a,b) => a + Math.random()*(b-a);
+const now = () => performance.now();
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('nebula_'+k); return v? JSON.parse(v): d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('nebula_'+k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- STATE ---------- */
+const State = {
+  theme: store.get('theme', 'dark'),
+  accent: store.get('accent', '#ff6b9d'),
+  accent2: store.get('accent2', '#c44bff'),
+  wallpaper: store.get('wallpaper', 'aurora'),
+  blur: store.get('blur', 28),
+  glassOpacity: store.get('glassOpacity', 0.55),
+  dockSize: store.get('dockSize', 56),
+  animSpeed: store.get('animSpeed', 0.32),
+  winRadius: store.get('winRadius', 14),
+  fontSize: store.get('fontSize', 14),
+  sound: store.get('sound', true),
+  shadows: store.get('shadows', true),
+  parallax: store.get('parallax', true),
+  particles: store.get('particles', true),
+  mouseEffects: store.get('mouseEffects', true),
+  desktopIcons: store.get('desktopIcons', true),
+  dockPos: store.get('dockPos', 'bottom'),
+  locked: false,
+  booted: false,
+};
+
+function applyState(){
+  const root = document.documentElement;
+  root.setAttribute('data-theme', State.theme);
+  root.style.setProperty('--accent', State.accent);
+  root.style.setProperty('--accent-2', State.accent2);
+  root.style.setProperty('--blur', State.blur + 'px');
+  root.style.setProperty('--glass', `rgba(20,22,38,${State.glassOpacity})`);
+  root.style.setProperty('--dock-size', State.dockSize + 'px');
+  root.style.setProperty('--anim', State.animSpeed + 's');
+  root.style.setProperty('--win-radius', State.winRadius + 'px');
+  root.style.setProperty('--font-size', State.fontSize + 'px');
+  $('#dock').style.boxShadow = State.shadows ? '' : 'none';
+  $('#desktop-icons').style.display = State.desktopIcons ? '' : 'none';
+  applyWallpaper();
+  persist();
+}
+function persist(){
+  ['theme','accent','accent2','wallpaper','blur','glassOpacity','dockSize','animSpeed','winRadius','fontSize','sound','shadows','parallax','particles','mouseEffects','desktopIcons','dockPos'].forEach(k=> store.set(k, State[k]));
+}
+
+/* ---------- WALLPAPER PRESETS ---------- */
+const Wallpapers = {
+  aurora: { c1:'#ff6b9d', c2:'#c44bff', bg0:'#05060a', bg1:'#0b0d1a' },
+  sunset: { c1:'#ff8a3c', c2:'#ff3c7a', bg0:'#1a0512', bg1:'#2a0a1e' },
+  ocean: { c1:'#2ce0ff', c2:'#2a7bff', bg0:'#01101f', bg1:'#022338' },
+  emerald: { c1:'#27e08a', c2:'#2dffb0', bg0:'#02160e', bg1:'#04241a' },
+  neon: { c1:'#ff2bd6', c2:'#22e1ff', bg0:'#0a0014', bg1:'#150028' },
+  midnight: { c1:'#5b8cff', c2:'#7c5bff', bg0:'#02030a', bg1:'#070918' },
+  cyber: { c1:'#00ff9d', c2:'#ff00d4', bg0:'#0a0010', bg1:'#16001f' },
+  rose: { c1:'#f4a8b8', c2:'#e0859a', bg0:'#1a0d10', bg1:'#2a1216' },
+};
+function applyWallpaper(){
+  const w = Wallpapers[State.wallpaper] || Wallpapers.aurora;
+  const root = document.documentElement;
+  root.style.setProperty('--bg-0', w.bg0);
+  root.style.setProperty('--bg-1', w.bg1);
+  if(!State.accent || State.wallpaper !== store.get('_lastWp')){
+    // keep custom accent unless wallpaper changed accent; we set theme accent separately
+  }
+  store.set('_lastWp', State.wallpaper);
+}
+
+/* ---------- SOUND ENGINE (Web Audio API) ---------- */
+const Sound = {
+  ctx: null, master: null, vol: 0.6,
+  init(){
+    if(this.ctx) return;
+    try{
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.vol;
+      this.master.connect(this.ctx.destination);
+    }catch(e){ State.sound = false; }
+  },
+  setVol(v){ this.vol = v; if(this.master) this.master.gain.value = v; },
+  tone(freq, dur, type='sine', vol=0.3, slideTo){
+    if(!State.sound || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    osc.connect(g); g.connect(this.master);
+    osc.start(t); osc.stop(t+dur+0.05);
+  },
+  play(name){
+    if(!State.sound) return;
+    this.init(); if(!this.ctx) return;
+    if(this.ctx.state === 'suspended') this.ctx.resume();
+    switch(name){
+      case 'click': this.tone(800, 0.05, 'sine', 0.15); break;
+      case 'hover': this.tone(1200, 0.03, 'sine', 0.05); break;
+      case 'open': this.tone(440, 0.12, 'sine', 0.2, 880); break;
+      case 'close': this.tone(660, 0.12, 'sine', 0.2, 220); break;
+      case 'notif': this.tone(880, 0.1, 'triangle', 0.2); setTimeout(()=>this.tone(1320,0.15,'triangle',0.2), 90); break;
+      case 'minimize': this.tone(660, 0.18, 'sine', 0.18, 220); break;
+      case 'error': this.tone(200, 0.2, 'sawtooth', 0.15); break;
+      case 'startup':
+        [523, 659, 784, 1047].forEach((f,i)=> setTimeout(()=> this.tone(f, 0.4, 'sine', 0.18), i*180));
+        break;
+      case 'shutdown':
+        [784, 659, 523, 392].forEach((f,i)=> setTimeout(()=> this.tone(f, 0.4, 'sine', 0.18), i*180));
+        break;
+    }
+  }
+};
+
+/* ---------- PARTICLES ---------- */
+const Particles = {
+  canvas: null, ctx: null, list: [], raf: null,
+  init(){
+    this.canvas = $('#particles');
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', ()=> this.resize());
+    this.spawn();
+    this.loop();
+  },
+  resize(){ this.canvas.width = innerWidth; this.canvas.height = innerHeight; },
+  spawn(){
+    this.list = [];
+    const n = State.particles ? 46 : 0;
+    for(let i=0;i<n;i++){
+      this.list.push({ x:rand(0,innerWidth), y:rand(0,innerHeight), r:rand(0.6,2.4), vx:rand(-0.18,0.18), vy:rand(-0.25,-0.05), a:rand(0.15,0.6), tw:rand(0,6.28) });
+    }
+  },
+  loop(){
+    if(!State.particles){ this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height); this.raf=requestAnimationFrame(()=>this.loop()); return; }
+    const c = this.ctx, w = this.canvas.width, h = this.canvas.height;
+    c.clearRect(0,0,w,h);
+    for(const p of this.list){
+      p.x += p.vx; p.y += p.vy; p.tw += 0.03;
+      if(p.y < -10){ p.y = h+10; p.x = rand(0,w); }
+      if(p.x < -10) p.x = w+10; if(p.x > w+10) p.x = -10;
+      const a = p.a * (0.6 + 0.4*Math.sin(p.tw));
+      c.beginPath();
+      c.arc(p.x, p.y, p.r, 0, 6.28);
+      c.fillStyle = `rgba(255,255,255,${a})`;
+      c.fill();
+    }
+    this.raf = requestAnimationFrame(()=> this.loop());
+  }
+};
+
+/* ---------- FPS COUNTER ---------- */
+const FPS = {
+  last: now(), frames: 0, val: 60,
+  loop(){
+    this.frames++;
+    const t = now();
+    if(t - this.last >= 1000){
+      this.val = Math.round(this.frames * 1000 / (t - this.last));
+      this.frames = 0; this.last = t;
+      $('#fps-counter').textContent = this.val + ' FPS';
+      $('#wFpsVal').textContent = this.val;
+    }
+    requestAnimationFrame(()=> this.loop());
+  }
+};
+
+/* ---------- PARALLAX ---------- */
+const Parallax = {
+  mx:0, my:0, tx:0, ty:0,
+  init(){
+    window.addEventListener('mousemove', e=>{
+      this.mx = (e.clientX/innerWidth - 0.5);
+      this.my = (e.clientY/innerHeight - 0.5);
+    });
+    this.loop();
+  },
+  loop(){
+    if(State.parallax){
+      this.tx = lerp(this.tx, this.mx, 0.06);
+      this.ty = lerp(this.ty, this.my, 0.06);
+      $('#wallpaper').style.transform = `translate3d(${this.tx*-30}px, ${this.ty*-30}px, 0) scale(1.06)`;
+    }
+    requestAnimationFrame(()=> this.loop());
+  }
+};
+
+/* ---------- CLOCK ---------- */
+const Clock = {
+  init(){
+    this.tick();
+    setInterval(()=> this.tick(), 1000);
+  },
+  tick(){
+    const d = new Date();
+    const t = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    const dt = d.toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
+    $('#mbTime').textContent = t;
+    const lt = $('#lockTime'); if(lt) lt.textContent = t;
+    const ld = $('#lockDate'); if(ld) ld.textContent = dt;
+    $('#wClockTime').textContent = t;
+    $('#wClockDate').textContent = dt;
+    this.updateCalWidget();
+  },
+  updateCalWidget(){
+    const d = new Date();
+    const grid = $('#wCalGrid');
+    if(!grid) return;
+    const month = d.toLocaleDateString([], {month:'long', year:'numeric'});
+    $('#wCalMonth').textContent = month;
+    grid.innerHTML = '';
+    const first = new Date(d.getFullYear(), d.getMonth(), 1).getDay();
+    const days = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+    const labels = ['S','M','T','W','T','F','S'];
+    labels.forEach(l=> grid.appendChild(el('span', null, l)));
+    for(let i=0;i<first;i++) grid.appendChild(el('span'));
+    for(let i=1;i<=days;i++){
+      const s = el('span', null, i);
+      if(i === d.getDate()) s.className = 'today';
+      grid.appendChild(s);
+    }
+  }
+};
+
+/* ---------- APP REGISTRY ---------- */
+/* Each app: { id, name, glyph (emoji), color (gradient), width, height, single, render(win) } */
+const Apps = {};
+
+function defineApp(cfg){ Apps[cfg.id] = cfg; }
+
+/* ----- Finder ----- */
+defineApp({
+  id:'finder', name:'Finder', glyph:'🗂️', color:'linear-gradient(135deg,#5bb4ff,#2a7bff)', width:720, height:480,
+  render(win){
+    const body = win.body;
+    body.innerHTML = `
+      <div class="app-root split">
+        <div class="app-sidebar">
+          <div class="sb-item active" data-loc="home">🏠 Home</div>
+          <div class="sb-item" data-loc="docs">📄 Documents</div>
+          <div class="sb-item" data-loc="pics">🖼️ Pictures</div>
+          <div class="sb-item" data-loc="music">🎵 Music</div>
+          <div class="sb-item" data-loc="apps">🚀 Applications</div>
+          <div class="sb-item" data-loc="dl">⬇️ Downloads</div>
+          <div class="sb-item" data-loc="cloud">☁️ Cloud</div>
+        </div>
+        <div class="app-main">
+          <div class="app-toolbar">
+            <button class="btn">‹</button><button class="btn">›</button>
+            <strong style="margin-left:8px" id="finderLoc">Home</strong>
+            <div style="flex:1"></div>
+            <input class="field" placeholder="Search" style="width:160px">
+          </div>
+          <div class="finder-grid" id="finderGrid"></div>
+        </div>
+      </div>`;
+    const items = [
+      {n:'Projects', i:'📁', c:'linear-gradient(135deg,#5bb4ff,#2a7bff)'},{n:'Resume.pdf', i:'📄', c:'linear-gradient(135deg,#ff5f57,#fe8a3c)'},
+      {n:'Photos', i:'🖼️', c:'linear-gradient(135deg,#27e08a,#2dffb0)'},{n:'Music', i:'🎵', c:'linear-gradient(135deg,#ff6b9d,#c44bff)'},
+      {n:'Notes', i:'📝', c:'linear-gradient(135deg,#febc2e,#ff8a3c)'},{n:'Archive', i:'🗄️', c:'linear-gradient(135deg,#7c5bff,#5b8cff)'},
+      {n:'Scripts', i:'⚙️', c:'linear-gradient(135deg,#6b7280,#374151)'},{n:'Design.fig', i:'🎨', c:'linear-gradient(135deg,#ff2bd6,#22e1ff)'},
+      {n:'Report.docx', i:'📃', c:'linear-gradient(135deg,#5bb4ff,#2a7bff)'},{n:'Budget.xlsx', i:'📊', c:'linear-gradient(135deg,#27e08a,#2dffb0)'},
+      {n:'Movies', i:'🎬', c:'linear-gradient(135deg,#ff3c7a,#ff8a3c)'},{n:'Keys', i:'🔑', c:'linear-gradient(135deg,#febc2e,#fe8a3c)'},
+    ];
+    const grid = $('#finderGrid', body);
+    items.forEach(it=>{
+      const e = el('div','finder-item');
+      e.innerHTML = `<div class="fi-ic" style="background:${it.c}">${it.i}</div><div class="fi-name">${it.n}</div>`;
+      e.onclick = ()=> Sound.play('click');
+      grid.appendChild(e);
+    });
+    $$('.sb-item', body).forEach(s=> s.onclick = ()=>{ $$('.sb-item', body).forEach(x=>x.classList.remove('active')); s.classList.add('active'); $('#finderLoc', body).textContent = s.textContent.trim().split(' ').slice(1).join(' '); Sound.play('click'); });
+  }
+});
+
+/* ----- Browser ----- */
+defineApp({
+  id:'browser', name:'Browser', glyph:'🌐', color:'linear-gradient(135deg,#27e08a,#2a7bff)', width:780, height:540,
+  render(win){
+    const body = win.body;
+    body.innerHTML = `
+      <div class="app-root">
+        <div class="browser-bar">
+          <button class="btn">‹</button><button class="btn">›</button><button class="btn">⟳</button>
+          <input class="b-url" id="bUrl" value="nebula://home">
+          <button class="btn primary" id="bGo">Go</button>
+        </div>
+        <div class="browser-view" id="bView"></div>
+      </div>`;
+    const pages = {
+      'nebula://home': `<div class="browser-page"><h1>Welcome to Nebula Web</h1><p>A simulated browser inside NebulaOS. Type any URL above and press Go to load a page.</p>
+        <div class="browser-card"><div style="font-size:30px">🔍</div><div><strong>Search</strong><div class="sr-desc">Built-in search engine</div></div></div>
+        <div class="browser-card"><div style="font-size:30px">📰</div><div><strong>News</strong><div class="sr-desc">Latest headlines</div></div></div>
+        <div class="browser-card"><div style="font-size:30px">🎮</div><div><strong>Games</strong><div class="sr-desc">Play in your browser</div></div></div></div>`,
+      'nebula://about': `<div class="browser-page"><h1>About NebulaOS</h1><p>NebulaOS is a premium desktop environment that runs entirely in your browser. Built with pure HTML, CSS, and JavaScript.</p></div>`,
+      'nebula://store': `<div class="browser-page"><h1>Nebula Store</h1><p>Discover apps, themes, and wallpapers.</p></div>`,
+    };
+    const load = (u)=>{
+      $('#bUrl', body).value = u;
+      $('#bView', body).innerHTML = pages[u] || `<div class="browser-page"><h1>${u}</h1><p>This is a simulated page for <strong>${u}</strong>. In a real browser, this would load live content.</p><p style="color:var(--txt-faint)">Try nebula://home, nebula://about, or nebula://store</p></div>`;
+    };
+    load('nebula://home');
+    $('#bGo', body).onclick = ()=>{ load($('#bUrl', body).value); Sound.play('click'); };
+    $('#bUrl', body).onkeydown = e=>{ if(e.key==='Enter'){ load(e.target.value); Sound.play('click'); } };
+  }
+});
+
+/* ----- Notes ----- */
+defineApp({
+  id:'notes', name:'Notes', glyph:'📝', color:'linear-gradient(135deg,#febc2e,#ff8a3c)', width:640, height:460, single:true,
+  render(win){
+    const body = win.body;
+    const notes = store.get('notes', [
+      {t:'Welcome', body:'Welcome to NebulaOS Notes!\n\nClick + to add a note. Your notes are saved automatically.'},
+      {t:'Ideas', body:'Project ideas:\n- Build a web OS\n- Learn WebGL\n- Design a theme'},
+    ]);
+    let active = 0;
+    const save = ()=> store.set('notes', notes);
+    const render = ()=>{
+      body.innerHTML = `<div class="notes-wrap">
+        <div class="notes-list" id="nl"></div>
+        <div class="notes-editor">
+          <div class="app-toolbar"><strong id="neTitle">Note</strong><div style="flex:1"></div><button class="btn" id="neAdd">＋ New</button><button class="btn" id="neDel">🗑 Delete</button></div>
+          <textarea id="neBody" placeholder="Start typing..."></textarea>
+        </div></div>`;
+      const nl = $('#nl', body);
+      notes.forEach((n,i)=>{
+        const e = el('div','nl-item'+(i===active?' active':''));
+        e.innerHTML = `<div class="nlt">${n.t || 'Untitled'}</div><div class="nlp">${(n.body||'').slice(0,40)}</div>`;
+        e.onclick = ()=>{ active=i; render(); Sound.play('click'); };
+        nl.appendChild(e);
+      });
+      const cur = notes[active] || {body:''};
+      $('#neTitle', body).textContent = cur.t || (cur.body.split('\n')[0] || 'Untitled');
+      const ta = $('#neBody', body); ta.value = cur.body || '';
+      ta.oninput = ()=>{ cur.body = ta.value; cur.t = ta.value.split('\n')[0].slice(0,30) || 'Untitled'; save(); $('#neTitle', body).textContent = cur.t; };
+      $('#neAdd', body).onclick = ()=>{ notes.unshift({t:'New Note', body:''}); active=0; render(); Sound.play('open'); };
+      $('#neDel', body).onclick = ()=>{ notes.splice(active,1); active=Math.max(0,active-1); if(!notes.length) notes.push({t:'Welcome',body:''}); render(); Sound.play('close'); };
+    };
+    render();
+  }
+});
+
+/* ----- Calculator ----- */
+defineApp({
+  id:'calc', name:'Calculator', glyph:'🧮', color:'linear-gradient(135deg,#374151,#111827)', width:300, height:420, single:true,
+  render(win){
+    const body = win.body;
+    body.innerHTML = `<div class="calc">
+      <div class="calc-disp" id="cDisp">0</div>
+      <div class="calc-grid" id="cGrid"></div>
+    </div>`;
+    let cur='0', prev=null, op=null, fresh=true;
+    const disp = $('#cDisp', body);
+    const update = ()=>{ disp.textContent = cur.length>11 ? parseFloat(cur).toExponential(5) : cur; };
+    const press = (k)=>{
+      Sound.play('click');
+      if(/[0-9]/.test(k)){ cur = fresh? k : (cur==='0'?k:cur+k); fresh=false; }
+      else if(k==='.'){ if(!cur.includes('.')) cur+='.'; fresh=false; }
+      else if(k==='C'){ cur='0'; prev=null; op=null; fresh=true; }
+      else if(k==='±'){ cur = String(-parseFloat(cur)); }
+      else if(k==='%'){ cur = String(parseFloat(cur)/100); }
+      else if(['+','-','×','÷'].includes(k)){ if(op && !fresh) compute(); prev=parseFloat(cur); op=k; fresh=true; }
+      else if(k==='='){ compute(); op=null; fresh=true; }
+      update();
+    };
+    const compute = ()=>{
+      if(op==null||prev==null) return;
+      const a=prev, b=parseFloat(cur);
+      let r=0;
+      if(op==='+') r=a+b; if(op==='-') r=a-b; if(op==='×') r=a*b; if(op==='÷') r=b===0?0:a/b;
+      cur = String(Math.round(r*1e10)/1e10); prev=null;
+    };
+    const keys = ['C','±','%','÷','7','8','9','×','4','5','6','-','1','2','3','+','0','.','='];
+    const grid = $('#cGrid', body);
+    keys.forEach(k=>{
+      const b = el('button','calc-btn'+(['÷','×','-','+','='].includes(k)?' op':'')+(k==='0'?' zero':''), k);
+      b.onclick = ()=> press(k); grid.appendChild(b);
+    });
+    update();
+  }
+});
+
+/* ----- Calendar ----- */
+defineApp({
+  id:'calendar', name:'Calendar', glyph:'📅', color:'linear-gradient(135deg,#ff3c7a,#ff8a3c)', width:640, height:480,
+  render(win){
+    const body = win.body;
+    const view = new Date();
+    const render = ()=>{
+      const y=view.getFullYear(), m=view.getMonth();
+      const monthName = view.toLocaleDateString([],{month:'long', year:'numeric'});
+      const first = new Date(y,m,1).getDay();
+      const days = new Date(y,m+1,0).getDate();
+      const prevDays = new Date(y,m,0).getDate();
+      const today = new Date();
+      body.innerHTML = `<div class="cal-wrap">
+        <div class="cal-head">
+          <button class="btn" id="calPrev">‹</button>
+          <strong style="font-size:18px">${monthName}</strong>
+          <button class="btn" id="calNext">›</button>
+          <div style="flex:1"></div>
+          <button class="btn primary" id="calToday">Today</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>`;
+      const grid = $('#calGrid', body);
+      ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=> grid.appendChild(el('div','cal-dh',d)));
+      for(let i=first-1;i>=0;i--) grid.appendChild(el('div','cal-day dim', prevDays-i));
+      for(let i=1;i<=days;i++){
+        const cls = 'cal-day'+(i===today.getDate()&&m===today.getMonth()&&y===today.getFullYear()?' today':'');
+        grid.appendChild(el('div',cls, i));
+      }
+      $('#calPrev', body).onclick = ()=>{ view.setMonth(m-1); render(); Sound.play('click'); };
+      $('#calNext', body).onclick = ()=>{ view.setMonth(m+1); render(); Sound.play('click'); };
+      $('#calToday', body).onclick = ()=>{ view.setTime(today.getTime()); render(); Sound.play('click'); };
+    };
+    render();
+  }
+});
+
+/* ----- Music ----- */
+defineApp({
+  id:'music', name:'Music', glyph:'🎵', color:'linear-gradient(135deg,#ff6b9d,#c44bff)', width:380, height:520, single:true,
+  render(win){
+    const body = win.body;
+    const tracks = [
+      {t:'Neon Dreams', a:'Synthwave Collective', d:214},
+      {t:'Aurora', a:'Ambient Waves', d:187},
+      {t:'Midnight City', a:'Lunar Echo', d:243},
+      {t:'Starlight', a:'Cosmic Drift', d:198},
+      {t:'Ocean Drive', a:'Chillhop Café', d:225},
+    ];
+    let idx=0, playing=false, prog=0, timer=null;
+    const render = ()=>{
+      const tr = tracks[idx];
+      body.innerHTML = `<div class="music">
+        <div class="music-art"><div class="music-disc ${playing?'':'paused'}" id="mDisc"></div></div>
+        <div class="music-info"><div class="mi-t">${tr.t}</div><div class="mi-a">${tr.a}</div></div>
+        <div class="music-prog"><i id="mProg"></i></div>
+        <div class="music-ctrl">
+          <button class="mc-btn" id="mPrev">⏮</button>
+          <button class="mc-btn play" id="mPlay">${playing?'⏸':'▶'}</button>
+          <button class="mc-btn" id="mNext">⏭</button>
+        </div>
+        <div class="app-toolbar" style="justify-content:center;border-top:1px solid var(--glass-brd-2)">${idx+1} / ${tracks.length}</div>
+      </div>`;
+      $('#mPlay', body).onclick = ()=>{ playing=!playing; Sound.play('click'); render(); if(playing) startTimer(); else stopTimer(); };
+      $('#mPrev', body).onclick = ()=>{ idx=(idx-1+tracks.length)%tracks.length; prog=0; render(); if(playing) startTimer(); };
+      $('#mNext', body).onclick = ()=>{ idx=(idx+1)%tracks.length; prog=0; render(); if(playing) startTimer(); };
+    };
+    const startTimer = ()=>{ stopTimer(); timer = setInterval(()=>{ prog+=1; const tr=tracks[idx]; if(prog>=tr.d){ idx=(idx+1)%tracks.length; prog=0; render(); if(playing) startTimer(); return; } const p=$('#mProg', body); if(p) p.style.width=(prog/tr.d*100)+'%'; }, 1000); };
+    const stopTimer = ()=>{ if(timer){ clearInterval(timer); timer=null; } };
+    win.cleanup = stopTimer;
+    render();
+  }
+});
+
+/* ----- Photos ----- */
+defineApp({
+  id:'photos', name:'Photos', glyph:'🖼️', color:'linear-gradient(135deg,#27e08a,#2dffb0)', width:680, height:480,
+  render(win){
+    const body = win.body;
+    const grads = [
+      'linear-gradient(135deg,#ff6b9d,#c44bff)','linear-gradient(135deg,#5bb4ff,#2a7bff)','linear-gradient(135deg,#27e08a,#2dffb0)',
+      'linear-gradient(135deg,#ff8a3c,#ff3c7a)','linear-gradient(135deg,#7c5bff,#5b8cff)','linear-gradient(135deg,#febc2e,#ff8a3c)',
+      'linear-gradient(135deg,#ff2bd6,#22e1ff)','linear-gradient(135deg,#00ff9d,#ff00d4)','linear-gradient(135deg,#2ce0ff,#2a7bff)',
+      'linear-gradient(135deg,#f4a8b8,#e0859a)','linear-gradient(135deg,#6b7280,#374151)','linear-gradient(135deg,#5b8cff,#7c5bff)',
+    ];
+    const names = ['Sunset','Ocean','Forest','Dawn','Galaxy','Desert','Aurora','Neon','Beach','Rose','Mountain','Night'];
+    body.innerHTML = `<div class="app-root">
+      <div class="app-toolbar"><strong>Photos</strong><span style="color:var(--txt-faint);margin-left:8px">${grads.length} items</span><div style="flex:1"></div><input class="field" placeholder="Search" style="width:160px"></div>
+      <div class="photos-grid" id="phGrid"></div>
+    </div>`;
+    const grid = $('#phGrid', body);
+    grads.forEach((g,i)=>{
+      const p = el('div','photo');
+      p.style.background = g;
+      p.innerHTML = `<div class="ph-label">${names[i]}</div>`;
+      p.onclick = ()=>{ Sound.play('open'); notify('Photos', `Viewing "${names[i]}"`); };
+      grid.appendChild(p);
+    });
+  }
+});
+
+/* ----- Terminal ----- */
+defineApp({
+  id:'terminal', name:'Terminal', glyph:'⌨️', color:'linear-gradient(135deg,#1a1a2e,#16213e)', width:680, height:420,
+  render(win){
+    const body = win.body;
+    body.innerHTML = `<div class="term" id="term"></div>`;
+    const term = $('#term', body);
+    const user = 'nebula';
+    const host = 'nebulaos';
+    let cwd = '~';
+    const fs = {
+      '~':{ 'Documents':{}, 'Pictures':{}, 'Music':{}, 'Downloads':{}, 'Projects':{ 'webos.txt':'Welcome to NebulaOS project' }, '.config':{ 'theme.json':'{"theme":"dark"}' } },
+    };
+    const history = [];
+    let hi = -1;
+    const print = (text, cls='')=>{ const l = el('div','t-line'+(cls?' '+cls:''), text); term.appendChild(l); term.scrollTop = term.scrollHeight; };
+    const prompt = ()=>{ const l = el('div','t-line'); l.innerHTML = `<span class="t-user">${user}@${host}</span> <span class="t-path">${cwd}</span> <span class="t-prompt">❯</span> <input class="t-input" autofocus>`; term.appendChild(l); const inp = l.querySelector('input'); inp.focus(); inp.onkeydown = (e)=>{ if(e.key==='Enter'){ const cmd=inp.value; inp.disabled=true; history.unshift(cmd); hi=-1; run(cmd); prompt(); } else if(e.key==='ArrowUp'){ if(hi<history.length-1){ hi++; inp.value=history[hi]||''; } e.preventDefault(); } else if(e.key==='ArrowDown'){ if(hi>0){ hi--; inp.value=history[hi]||''; } else { hi=-1; inp.value=''; } e.preventDefault(); } }; term.scrollTop = term.scrollHeight; };
+    const run = (cmd)=>{
+      const [name, ...args] = cmd.trim().split(/\s+/);
+      if(!name) return;
+      switch(name){
+        case 'help': print(`Available commands:
+  help       Show this help
+  clear      Clear screen
+  date       Show current date
+  time       Show current time
+  about      About NebulaOS
+  theme      List/switch themes (theme <name>)
+  ls         List files
+  pwd        Print working directory
+  cd         Change directory
+  echo       Print text
+  calc       Calculator (calc 2+2)
+  neofetch   System info
+  whoami     Current user
+  desktop    Desktop info
+  reboot     Restart system
+  shutdown   Power off
+  random     Random number
+  matrix     Matrix effect
+  open       Open app (open finder)
+  notify     Send notification (notify Hello)`, 't-dim'); break;
+        case 'clear': term.innerHTML=''; break;
+        case 'date': print(new Date().toLocaleDateString()); break;
+        case 'time': print(new Date().toLocaleTimeString()); break;
+        case 'about': print('NebulaOS v1.0 — A premium web desktop\nBuilt with pure HTML, CSS & JavaScript.', 't-acc'); break;
+        case 'theme': if(args[0]){ if(['dark','light','midnight','aurora','neon','ocean','sunset','purple','cyberpunk','emerald','rosegold'].includes(args[0])){ State.theme=args[0]; applyState(); print('Theme: '+args[0], 't-acc'); } else print('Unknown theme: '+args[0], 't-err'); } else print('Themes: dark light midnight aurora neon ocean sunset purple cyberpunk emerald rosegold', 't-dim'); break;
+        case 'ls': print(Object.keys(fs['~']).join('  ') || '(empty)'); break;
+        case 'pwd': print('/home/'+user); break;
+        case 'cd': print('cd: simulated filesystem'); break;
+        case 'echo': print(args.join(' ')); break;
+        case 'calc': try{ print(String(Function('"use strict";return ('+args.join(' ')+')')())); }catch(e){ print('calc: invalid expression','t-err'); } break;
+        case 'neofetch': print(`        ${user}@${host}
+   .--.   ----------
+  |o_o |   OS: NebulaOS 1.0
+  |:_/ |   Kernel: WebKernel
+ //  \\ \\  Shell: nebula-sh
+(|    | )  DE: NebulaDE
+/'\\_   _/\`\\ Theme: ${State.theme}
+\\___)=(___/ Resolution: ${innerWidth}x${innerHeight}`, 't-acc'); break;
+        case 'whoami': print(user); break;
+        case 'desktop': print(`Desktop: NebulaOS\nTheme: ${State.theme}\nApps installed: ${Object.keys(Apps).length}\nWindows open: ${WM.list.length}`); break;
+        case 'reboot': print('Rebooting...', 't-acc'); setTimeout(reboot, 800); break;
+        case 'shutdown': print('Shutting down...', 't-acc'); setTimeout(shutdown, 800); break;
+        case 'random': print(String(Math.floor(Math.random()*1000))); break;
+        case 'matrix': matrixEffect(); break;
+        case 'open': if(args[0] && Apps[args[0]]){ WM.open(args[0]); print('Opening '+args[0]+'...','t-acc'); } else print('App not found: '+args[0],'t-err'); break;
+        case 'notify': notify('Terminal', args.join(' ')||'Hello from terminal'); print('Notification sent','t-acc'); break;
+        default: print(`command not found: ${name}. Type 'help' for commands.`, 't-err');
+      }
+    };
+    const matrixEffect = ()=>{
+      const chars = 'アイウエオカキクケコサシスセソタチツテト0123456789';
+      let lines = 0;
+      const iv = setInterval(()=>{ let line=''; for(let i=0;i<60;i++) line += chars[Math.floor(Math.random()*chars.length)]; print(line, 't-acc'); lines++; if(lines>15){ clearInterval(iv); print('--- matrix end ---','t-dim'); prompt(); } }, 60);
+    };
+    print('NebulaOS Terminal [Version 1.0]', 't-dim');
+    print('Type "help" for available commands.', 't-dim');
+    print('');
+    prompt();
+    term.onclick = ()=>{ const inps = term.querySelectorAll('input'); if(inps.length) inps[inps.length-1].focus(); };
+  }
+});
+
+/* ----- VS Code style editor ----- */
+defineApp({
+  id:'code', name:'Code Editor', glyph:'💻', color:'linear-gradient(135deg,#007acc,#1e9fff)', width:740, height:500,
+  render(win){
+    const body = win.body;
+    const code = `// NebulaOS — example application
+import { createApp } from 'nebula';
+
+const config = {
+  name: "MyApp",
+  version: "1.0.0",
+  theme: "aurora",
+  features: ["glass", "particles", "sounds"]
+};
+
+function main() {
+  const app = createApp(config);
+  app.on('ready', () => {
+    console.log("App is ready!");
+    renderDesktop();
+  });
+  return app;
+}
+
+const desktop = main();
+export default desktop;`;
+    const highlighted = code
+      .replace(/(\/\/.*)/g, '<span class="c">$1</span>')
+      .replace(/("[^"]*")/g, '<span class="s">$1</span>')
+      .replace(/\b(import|from|const|function|return|export|default)\b/g, '<span class="k">$1</span>')
+      .replace(/\b(createApp|main|renderDesktop)\b/g, '<span class="f">$1</span>')
+      .replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+    const lines = code.split('\n').length;
+    body.innerHTML = `<div class="code-wrap">
+      <div class="code-tabs"><div class="code-tab active">main.js</div><div class="code-tab">config.json</div><div class="code-tab">README.md</div></div>
+      <div class="code-area">
+        <div class="code-lines">${Array.from({length:lines},(_,i)=>i+1).join('<br>')}</div>
+        <div class="code-content">${highlighted}</div>
+      </div>
+    </div>`;
+  }
+});
+
+/* ----- Weather ----- */
+defineApp({
+  id:'weather', name:'Weather', glyph:'⛅', color:'linear-gradient(135deg,#5bb4ff,#2a7bff)', width:480, height:540,
+  render(win){
+    const body = win.body;
+    const conditions = ['☀️ Sunny','⛅ Partly Cloudy','☁️ Cloudy','🌧️ Rain','⛈️ Thunderstorm','❄️ Snow','🌫️ Fog'];
+    const cond = conditions[Math.floor(Math.random()*conditions.length)];
+    const temp = Math.floor(rand(8,32));
+    body.innerHTML = `<div class="weather-app">
+      <div class="weather-big">
+        <div style="font-size:50px">${cond.split(' ')[0]}</div>
+        <div class="wb-temp">${temp}°</div>
+        <div class="wb-loc">📍 San Francisco</div>
+        <div class="wb-cond">${cond.split(' ').slice(1).join(' ')}</div>
+        <div style="color:var(--txt-dim);font-size:12px;margin-top:8px">H:${temp+4}° L:${temp-6}° • Feels like ${temp+1}°</div>
+      </div>
+      <div class="weather-fc" id="wf"></div>
+      <div style="margin-top:20px;padding:14px;border-radius:14px;background:var(--glass-2);border:1px solid var(--glass-brd-2)">
+        <div style="font-size:12px;color:var(--txt-dim);margin-bottom:8px">📈 24-HOUR FORECAST</div>
+        <div id="wchart" style="height:60px"></div>
+      </div>
+    </div>`;
+    const wf = $('#wf', body);
+    const days = ['Mon','Tue','Wed','Thu','Fri'];
+    days.forEach(d=>{ const t=Math.floor(rand(8,30)); const c=conditions[Math.floor(Math.random()*conditions.length)]; const e=el('div','wf'); e.innerHTML=`<div class="wfd">${d}</div><div style="font-size:24px">${c.split(' ')[0]}</div><div class="wft">${t}°</div>`; wf.appendChild(e); });
+    const chart = $('#wchart', body);
+    const cvs = el('canvas'); cvs.width=400; cvs.height=60; chart.appendChild(cvs);
+    const cx = cvs.getContext('2d');
+    cx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+    cx.lineWidth=2; cx.beginPath();
+    for(let i=0;i<24;i++){ const x=i/23*400; const y=30-Math.sin(i*0.5)*20; i?cx.lineTo(x,y):cx.moveTo(x,y); }
+    cx.stroke();
+  }
+});
+
+/* ----- Clock app ----- */
+defineApp({
+  id:'clock', name:'Clock', glyph:'🕐', color:'linear-gradient(135deg,#7c5bff,#5b8cff)', width:420, height:500, single:true,
+  render(win){
+    const body = win.body;
+    body.innerHTML = `<div class="clock-app">
+      <div class="clock-big" id="clkBig">--:--:--</div>
+      <div class="clock-face" id="clkFace"></div>
+      <div style="font-size:12px;color:var(--txt-dim)">WORLD CLOCK</div>
+      <div class="world-clock" id="wc"></div>
+    </div>`;
+    const cities = [['New York','America/New_York'],['London','Europe/London'],['Tokyo','Asia/Tokyo'],['Dubai','Asia/Dubai']];
+    const wc = $('#wc', body);
+    cities.forEach(([c,tz])=>{
+      const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit', timeZone:tz});
+      const e = el('div','wc-item'); e.innerHTML=`<div class="wci-city">${c}</div><div class="wci-time">${time}</div>`; wc.appendChild(e);
+    });
+    const face = $('#clkFace', body);
+    // hour/minute/second hands
+    const hHand = el('div','clock-hand'); hHand.style.width='4px'; hHand.style.height='30%';
+    const mHand = el('div','clock-hand'); mHand.style.width='3px'; mHand.style.height='42%';
+    const sHand = el('div','clock-hand'); sHand.style.width='1.5px'; sHand.style.height='46%'; sHand.style.background='var(--accent)';
+    face.append(hHand,mHand,sHand);
+    const tick = ()=>{
+      const d = new Date();
+      const s=d.getSeconds(), m=d.getMinutes(), h=d.getHours()%12;
+      $('#clkBig', body).textContent = d.toLocaleTimeString();
+      hHand.style.transform = `rotate(${h*30 + m*0.5}deg)`;
+      mHand.style.transform = `rotate(${m*6}deg)`;
+      sHand.style.transform = `rotate(${s*6}deg)`;
+    };
+    tick(); const iv = setInterval(tick,1000);
+    win.cleanup = ()=> clearInterval(iv);
+  }
+});
+
+/* ----- Settings ----- */
+defineApp({
+  id:'settings', name:'Settings', glyph:'⚙️', color:'linear-gradient(135deg,#6b7280,#374151)', width:680, height:500, single:true,
+  render(win){
+    const body = win.body;
+    const sections = [
+      ['appearance','🎨 Appearance'],
+      ['wallpaper','🖼️ Wallpaper'],
+      ['dock','📊 Dock'],
+      ['sound','🔊 Sound'],
+      ['theme','🌈 Themes'],
+      ['about','ℹ️ About'],
+    ];
+    let active = 'appearance';
+    const render = ()=>{
+      body.innerHTML = `<div class="set-wrap">
+        <div class="set-side" id="ss"></div>
+        <div class="set-main" id="sm"></div>
+      </div>`;
+      const ss = $('#ss', body);
+      sections.forEach(([id,label])=>{ const e=el('div','sb-item'+(id===active?' active':''), label); e.onclick=()=>{ active=id; render(); Sound.play('click'); }; ss.appendChild(e); });
+      const sm = $('#sm', body);
+      sm.innerHTML = this.sections[active]();
+      this.bind(sm);
+    };
+    this.sections = {
+      appearance(){
+        const accents = ['#ff6b9d','#5b8cff','#27e08a','#ff8a3c','#c44bff','#2ce0ff','#ff3c7a','#febc2e'];
+        return `<div class="set-section"><h3>Accent Color</h3>
+          <div class="swatch-grid">${accents.map(c=>`<div class="swatch ${State.accent===c?'active':''}" data-accent="${c}" style="background:${c}"></div>`).join('')}</div></div>
+          <div class="set-section"><h3>Glass Opacity</h3>
+          <div class="set-row"><div><div class="sr-label">Transparency</div><div class="sr-desc">Background blur strength</div></div>
+            <input type="range" class="range" id="setGlass" min="20" max="90" value="${State.glassOpacity*100}" style="width:180px"></div></div>
+          <div class="set-section"><h3>Blur Amount</h3>
+          <div class="set-row"><div class="sr-label">Blur</div><input type="range" class="range" id="setBlur" min="0" max="50" value="${State.blur}" style="width:180px"></div></div>
+          <div class="set-section"><h3>Window Radius</h3>
+          <div class="set-row"><div class="sr-label">Corner radius</div><input type="range" class="range" id="setRadius" min="0" max="28" value="${State.winRadius}" style="width:180px"></div></div>
+          <div class="set-section"><h3>Font Size</h3>
+          <div class="set-row"><div class="sr-label">Base font size</div><input type="range" class="range" id="setFont" min="11" max="18" value="${State.fontSize}" style="width:180px"></div></div>
+          <div class="set-section"><h3>Animation Speed</h3>
+          <div class="set-row"><div class="sr-label">Duration</div><input type="range" class="range" id="setAnim" min="10" max="60" value="${State.animSpeed*100}" style="width:180px"></div></div>`;
+      },
+      wallpaper(){
+        return `<div class="set-section"><h3>Wallpaper</h3>
+          <div class="wp-picker">${Object.entries(Wallpapers).map(([k,w])=>`<div class="wp-opt ${State.wallpaper===k?'active':''}" data-wp="${k}" style="background:linear-gradient(135deg,${w.c1},${w.c2})"></div>`).join('')}</div></div>`;
+      },
+      dock(){
+        return `<div class="set-section"><h3>Dock</h3>
+          <div class="set-row"><div><div class="sr-label">Dock Size</div></div><input type="range" class="range" id="setDock" min="40" max="80" value="${State.dockSize}" style="width:180px"></div>
+          <div class="set-row"><div><div class="sr-label">Position</div></div>
+            <select class="field" id="setDockPos" style="width:140px"><option value="bottom" ${State.dockPos==='bottom'?'selected':''}>Bottom</option><option value="left" ${State.dockPos==='left'?'selected':''}>Left</option></select></div>
+          <div class="set-row"><div><div class="sr-label">Shadows</div></div><div class="switch ${State.shadows?'on':''}" id="setShadow"></div></div></div>`;
+      },
+      sound(){
+        return `<div class="set-section"><h3>Sound</h3>
+          <div class="set-row"><div><div class="sr-label">System Sounds</div><div class="sr-desc">Click, open, close, notifications</div></div><div class="switch ${State.sound?'on':''}" id="setSound"></div></div>
+          <div class="set-row"><div><div class="sr-label">Volume</div></div><input type="range" class="range" id="setVol" min="0" max="100" value="${Sound.vol*100}" style="width:180px"></div></div>`;
+      },
+      theme(){
+        const themes = ['dark','light','midnight','aurora','neon','ocean','sunset','purple','cyberpunk','emerald','rosegold'];
+        return `<div class="set-section"><h3>Themes</h3>
+          <div class="theme-grid">${themes.map(t=>{ const w=Wallpapers[t==='light'?'aurora':t]||Wallpapers.aurora; return `<div class="theme-card ${State.theme===t?'active':''}" data-theme="${t}"><div class="tc-prev" style="background:linear-gradient(135deg,${w.c1||'#888'},${w.c2||'#aaa'})"></div><div class="tc-name">${t}</div></div>`; }).join('')}</div></div>`;
+      },
+      about(){
+        return `<div class="about"><div class="about-logo"></div><h2>NebulaOS</h2><p>Version 1.0 "Aurora"</p>
+          <div style="margin-top:20px">
+            <div class="ab-row"><span>OS</span><span>NebulaOS 1.0</span></div>
+            <div class="ab-row"><span>Kernel</span><span>WebKernel</span></div>
+            <div class="ab-row"><span>Resolution</span><span>${innerWidth}×${innerHeight}</span></div>
+            <div class="ab-row"><span>Apps</span><span>${Object.keys(Apps).length}</span></div>
+            <div class="ab-row"><span>Themes</span><span>11</span></div>
+            <div class="ab-row"><span>Built with</span><span>HTML · CSS · JS</span></div>
+          </div></div>`;
+      }
+    };
+    this.bind = (sm)=>{
+      $$('.swatch', sm).forEach(s=> s.onclick = ()=>{ State.accent = s.dataset.accent; applyState(); render(); Sound.play('click'); });
+      const setGlass = $('#setGlass', sm); if(setGlass) setGlass.oninput = e=>{ State.glassOpacity = e.target.value/100; applyState(); $('#setGlassVal'); };
+      const setBlur = $('#setBlur', sm); if(setBlur) setBlur.oninput = e=>{ State.blur = +e.target.value; applyState(); };
+      const setRadius = $('#setRadius', sm); if(setRadius) setRadius.oninput = e=>{ State.winRadius = +e.target.value; applyState(); };
+      const setFont = $('#setFont', sm); if(setFont) setFont.oninput = e=>{ State.fontSize = +e.target.value; applyState(); };
+      const setAnim = $('#setAnim', sm); if(setAnim) setAnim.oninput = e=>{ State.animSpeed = e.target.value/100; applyState(); };
+      const setDock = $('#setDock', sm); if(setDock) setDock.oninput = e=>{ State.dockSize = +e.target.value; applyState(); rebuildDock(); };
+      const setDockPos = $('#setDockPos', sm); if(setDockPos) setDockPos.onchange = e=>{ State.dockPos = e.target.value; applyState(); rebuildDock(); };
+      const setShadow = $('#setShadow', sm); if(setShadow) setShadow.onclick = ()=>{ State.shadows = !State.shadows; applyState(); render(); };
+      const setSound = $('#setSound', sm); if(setSound) setSound.onclick = ()=>{ State.sound = !State.sound; persist(); render(); Sound.play('click'); };
+      const setVol = $('#setVol', sm); if(setVol) setVol.oninput = e=>{ Sound.setVol(e.target.value/100); };
+      $$('.wp-opt', sm).forEach(s=> s.onclick = ()=>{ State.wallpaper = s.dataset.wp; applyState(); render(); Sound.play('click'); });
+      $$('.theme-card', sm).forEach(s=> s.onclick = ()=>{ State.theme = s.dataset.theme; applyState(); render(); Sound.play('open'); });
+    };
+    render();
+  }
+});
+
+/* ----- About System ----- */
+defineApp({
+  id:'about', name:'About', glyph:'ℹ️', color:'linear-gradient(135deg,#5bb4ff,#7c5bff)', width:460, height:420, single:true,
+  render(win){
+    const body = win.body;
+    body.innerHTML = `<div class="about">
+      <div class="about-logo"></div>
+      <h2>NebulaOS</h2>
+      <p>Version 1.0 "Aurora"</p>
+      <p style="font-size:12px;margin-top:10px">A premium desktop OS that runs in your browser.<br>Pure HTML, CSS & JavaScript.</p>
+      <div style="margin-top:24px">
+        <div class="ab-row"><span>OS Name</span><span>NebulaOS</span></div>
+        <div class="ab-row"><span>Version</span><span>1.0 Aurora</span></div>
+        <div class="ab-row"><span>Kernel</span><span>WebKernel 1.0</span></div>
+        <div class="ab-row"><span>Memory</span><span>${(navigator.deviceMemory||8)} GB</span></div>
+        <div class="ab-row"><span>Cores</span><span>${navigator.hardwareConcurrency||4}</span></div>
+        <div class="ab-row"><span>Resolution</span><span>${innerWidth}×${innerHeight}</span></div>
+      </div>
+    </div>`;
+  }
+});
+
+/* ----- App Store ----- */
+defineApp({
+  id:'store', name:'App Store', glyph:'🛍️', color:'linear-gradient(135deg,#2a7bff,#5b8cff)', width:680, height:520,
+  render(win){
+    const body = win.body;
+    const storeApps = [
+      {n:'Pixel Art Studio', d:'Create pixel art', i:'🎨', c:'linear-gradient(135deg,#ff2bd6,#22e1ff)', p:'Free'},
+      {n:'TaskFlow', d:'Project management', i:'✅', c:'linear-gradient(135deg,#27e08a,#2dffb0)', p:'$9.99'},
+      {n:'Aurora Mail', d:'Email client', i:'📧', c:'linear-gradient(135deg,#5bb4ff,#2a7bff)', p:'Free'},
+      {n:'SoundWave', d:'Audio editor', i:'🎵', c:'linear-gradient(135deg,#ff6b9d,#c44bff)', p:'$19.99'},
+      {n:'VectorDraw', d:'Vector graphics', i:'✏️', c:'linear-gradient(135deg,#febc2e,#ff8a3c)', p:'$14.99'},
+      {n:'CodeFlow', d:'IDE for web', i:'💻', c:'linear-gradient(135deg,#007acc,#1e9fff)', p:'Free'},
+      {n:'CloudSync', d:'File syncing', i:'☁️', c:'linear-gradient(135deg,#7c5bff,#5b8cff)', p:'Free'},
+      {n:'GameHub', d:'Play games', i:'🎮', c:'linear-gradient(135deg,#ff3c7a,#ff8a3c)', p:'Free'},
+    ];
+    body.innerHTML = `<div class="app-root">
+      <div class="app-toolbar"><strong>App Store</strong><div style="flex:1"></div><input class="field" placeholder="Search apps" style="width:200px"></div>
+      <div class="app-main">
+        <div class="store-hero"><div style="font-size:13px;opacity:0.9">FEATURED TODAY</div><div style="font-size:24px;font-weight:700;margin-top:4px">Discover Amazing Apps</div><div style="font-size:13px;opacity:0.85;margin-top:4px">Curated collection for NebulaOS</div></div>
+        <div class="store-grid">${storeApps.map(a=>`<div class="store-app"><div class="sa-ic" style="background:${a.c}">${a.i}</div><div class="sa-name">${a.n}</div><div class="sa-desc">${a.d}</div><button class="btn primary" style="width:100%;font-size:12px;padding:5px">${a.p==='Free'?'GET':a.p}</button></div>`).join('')}</div>
+      </div>
+    </div>`;
+    $$('.store-app .btn', body).forEach(b=> b.onclick = ()=>{ Sound.play('open'); notify('App Store', `Installing ${b.parentElement.querySelector('.sa-name').textContent}...`); });
+  }
+});
+
+/* ----- Downloads ----- */
+defineApp({
+  id:'downloads', name:'Downloads', glyph:'⬇️', color:'linear-gradient(135deg,#2a7bff,#5b8cff)', width:580, height:420,
+  render(win){
+    const body = win.body;
+    const items = [
+      {n:'NebulaOS-Update.pkg', s:'248 MB', p:100, i:'📦', c:'linear-gradient(135deg,#5bb4ff,#2a7bff)'},
+      {n:'wallpaper-pack.zip', s:'86 MB', p:100, i:'🖼️', c:'linear-gradient(135deg,#27e08a,#2dffb0)'},
+      {n:'theme-editor.dmg', s:'42 MB', p:67, i:'🎨', c:'linear-gradient(135deg,#ff2bd6,#22e1ff)'},
+      {n:'music-library.mp3', s:'128 MB', p:34, i:'🎵', c:'linear-gradient(135deg,#ff6b9d,#c44bff)'},
+      {n:'project-files.zip', s:'512 MB', p:12, i:'📁', c:'linear-gradient(135deg,#febc2e,#ff8a3c)'},
+    ];
+    body.innerHTML = `<div class="app-root">
+      <div class="app-toolbar"><strong>Downloads</strong><span style="color:var(--txt-faint);margin-left:8px">${items.length} items</span><div style="flex:1"></div><button class="btn">Clear</button></div>
+      <div class="app-main">${items.map(it=>`<div class="dl-item"><div class="di-ic" style="background:${it.c}">${it.i}</div><div class="di-info"><div class="di-name">${it.n}</div><div class="di-meta">${it.s} ${it.p<100?'• Downloading '+it.p+'%':''}</div></div>${it.p<100?`<div class="dl-prog"><i style="width:${it.p}%;height:100%;display:block;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:4px"></i></div>`:'<button class="btn">Open</button>'}</div>`).join('')}</div>
+    </div>`;
+  }
+});
+
+/* ----- Trash ----- */
+defineApp({
+  id:'trash', name:'Trash', glyph:'🗑️', color:'linear-gradient(135deg,#6b7280,#374151)', width:520, height:380,
+  render(win){
+    const body = win.body;
+    const items = ['old-screenshot.png','temp-file.txt','draft.docx','cache.zip','broken-link.html'];
+    body.innerHTML = `<div class="app-root">
+      <div class="app-toolbar"><strong>Trash</strong><span style="color:var(--txt-faint);margin-left:8px">${items.length} items</span><div style="flex:1"></div><button class="btn" id="emptyTrash">Empty Trash</button></div>
+      <div class="app-main">${items.map(n=>`<div class="dl-item"><div class="di-ic">📄</div><div class="di-info"><div class="di-name">${n}</div><div class="di-meta">Deleted today</div></div></div>`).join('')}</div>
+    </div>`;
+    $('#emptyTrash', body).onclick = ()=>{ body.querySelector('.app-main').innerHTML = '<div style="padding:40px;text-align:center;color:var(--txt-faint)">Trash is empty</div>'; notify('Trash', 'Trash has been emptied'); Sound.play('close'); };
+  }
+});
+
+/* ----- Activity Monitor ----- */
+defineApp({
+  id:'activity', name:'Activity', glyph:'📊', color:'linear-gradient(135deg,#27e08a,#2a7bff)', width:600, height:460, single:true,
+  render(win){
+    const body = win.body;
+    const procs = [
+      {n:'NebulaDE', cpu:18, mem:412}, {n:'WindowServer', cpu:12, mem:280}, {n:'Spotlight', cpu:3, mem:88},
+      {n:'Dock', cpu:5, mem:120}, {n:'Terminal', cpu:2, mem:64}, {n:'Browser', cpu:24, mem:680},
+      {n:'Music', cpu:6, mem:156}, {n:'Settings', cpu:1, mem:48}, {n:'CloudSync', cpu:8, mem:204},
+    ];
+    let data = procs.map(p=>({...p}));
+    body.innerHTML = `<div class="app-root">
+      <div class="app-toolbar"><strong>Activity Monitor</strong><div style="flex:1"></div><span id="amUp" style="font-size:12px;color:var(--txt-dim)">Uptime: 0:00</span></div>
+      <div class="am-chart"><canvas id="amChart"></canvas></div>
+      <div class="app-main" id="amList"></div>
+    </div>`;
+    const list = $('#amList', body);
+    const renderList = ()=>{
+      list.innerHTML = data.map(p=>`<div class="am-row"><div class="am-name">${p.n}</div><div class="am-bar"><i style="width:${p.cpu}%"></i></div><div class="am-val">${p.cpu}%</div><div class="am-val">${p.mem}MB</div></div>`).join('');
+    };
+    renderList();
+    const cvs = $('#amChart', body); cvs.width = 560; cvs.height = 110;
+    const cx = cvs.getContext('2d');
+    const hist = [];
+    const startTime = Date.now();
+    const draw = ()=>{
+      const total = data.reduce((s,p)=>s+p.cpu,0);
+      hist.push(total); if(hist.length>60) hist.shift();
+      cx.clearRect(0,0,cvs.width,cvs.height);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      cx.fillStyle = accent+'33'; cx.strokeStyle = accent; cx.lineWidth=2;
+      cx.beginPath(); cx.moveTo(0,cvs.height);
+      hist.forEach((v,i)=>{ const x=i/59*cvs.width; const y=cvs.height - v/100*cvs.height; cx.lineTo(x,y); });
+      cx.lineTo(cvs.width,cvs.height); cx.fill();
+      cx.beginPath(); hist.forEach((v,i)=>{ const x=i/59*cvs.width; const y=cvs.height - v/100*cvs.height; i?cx.lineTo(x,y):cx.moveTo(x,y); }); cx.stroke();
+      const up = Math.floor((Date.now()-startTime)/1000);
+      const upEl = $('#amUp', body); if(upEl) upEl.textContent = `Uptime ${Math.floor(up/60)}:${String(up%60).padStart(2,'0')}`;
+    };
+    draw();
+    const iv = setInterval(()=>{ data.forEach(p=>{ p.cpu = clamp(p.cpu + rand(-4,4), 1, 60); p.mem = clamp(p.mem + rand(-10,10), 30, 900); }); renderList(); draw(); }, 1500);
+    win.cleanup = ()=> clearInterval(iv);
+  }
+});
+
+/* ----- File Manager (alias of finder style) ----- */
+defineApp({
+  id:'files', name:'Files', glyph:'📁', color:'linear-gradient(135deg,#febc2e,#ff8a3c)', width:660, height:460,
+  render(win){ Apps.finder.render(win); }
+});
+
+/* ----- Wallpapers ----- */
+defineApp({
+  id:'wallpapers', name:'Wallpapers', glyph:'🖼️', color:'linear-gradient(135deg,#ff6b9d,#c44bff)', width:560, height:440,
+  render(win){
+    const body = win.body;
+    body.innerHTML = `<div class="app-root"><div class="app-toolbar"><strong>Wallpapers</strong><span style="color:var(--txt-faint);margin-left:8px">${Object.keys(Wallpapers).length} wallpapers</span></div>
+      <div class="wp-picker" id="wpPick">${Object.entries(Wallpapers).map(([k,w])=>`<div class="wp-opt ${State.wallpaper===k?'active':''}" data-wp="${k}" style="background:linear-gradient(135deg,${w.c1},${w.c2});height:90px"></div>`).join('')}</div></div>`;
+    $$('.wp-opt', body).forEach(s=> s.onclick = ()=>{ State.wallpaper = s.dataset.wp; applyState(); $$('.wp-opt', body).forEach(x=>x.classList.remove('active')); s.classList.add('active'); Sound.play('click'); notify('Wallpaper', `Changed to ${s.dataset.wp}`); });
+  }
+});
+
+/* ----- Theme Studio ----- */
+defineApp({
+  id:'themestudio', name:'Theme Studio', glyph:'🎨', color:'linear-gradient(135deg,#ff2bd6,#22e1ff)', width:600, height:480,
+  render(win){
+    const body = win.body;
+    body.innerHTML = `<div class="app-root">
+      <div class="app-toolbar"><strong>Theme Studio</strong><div style="flex:1"></div><button class="btn primary" id="tsApply">Apply</button></div>
+      <div class="ts-swatch">
+        <div class="ts-color"><input type="color" id="tsA1" value="${State.accent}"><label>Accent 1</label></div>
+        <div class="ts-color"><input type="color" id="tsA2" value="${State.accent2}"><label>Accent 2</label></div>
+        <div class="ts-color"><input type="color" id="tsBg0" value="#05060a"><label>Background</label></div>
+      </div>
+      <div style="padding:0 16px 16px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">Preset Palettes</div>
+        <div class="ts-presets" id="tsPresets"></div>
+      </div>
+      <div style="padding:0 16px 16px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">Preview</div>
+        <div id="tsPrev" style="height:120px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:600">NebulaOS Preview</div>
+      </div>
+    </div>`;
+    const presets = [
+      {n:'Sunset', a1:'#ff8a3c', a2:'#ff3c7a'}, {n:'Ocean', a1:'#2ce0ff', a2:'#2a7bff'},
+      {n:'Forest', a1:'#27e08a', a2:'#2dffb0'}, {n:'Galaxy', a1:'#7c5bff', a2:'#5b8cff'},
+      {n:'Candy', a1:'#ff6b9d', a2:'#c44bff'}, {n:'Cyber', a1:'#00ff9d', a2:'#ff00d4'},
+    ];
+    const pp = $('#tsPresets', body);
+    presets.forEach(p=>{ const e=el('div','wp-opt', p.n); e.style.cssText=`width:80px;height:50px;background:linear-gradient(135deg,${p.a1},${p.a2});display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;border-radius:10px;cursor:pointer`; e.onclick=()=>{ $('#tsA1',body).value=p.a1; $('#tsA2',body).value=p.a2; updatePrev(); }; pp.appendChild(e); });
+    const updatePrev = ()=>{ const a1=$('#tsA1',body).value, a2=$('#tsA2',body).value; $('#tsPrev',body).style.background=`linear-gradient(135deg,${a1},${a2})`; };
+    $('#tsA1',body).oninput = updatePrev; $('#tsA2',body).oninput = updatePrev;
+    $('#tsApply',body).onclick = ()=>{ State.accent=$('#tsA1',body).value; State.accent2=$('#tsA2',body).value; const bg=$('#tsBg0',body).value; document.documentElement.style.setProperty('--bg-0',bg); applyState(); notify('Theme Studio', 'Custom theme applied'); Sound.play('open'); };
+  }
+});
+
+/* ---------- WINDOW MANAGER ---------- */
+const WM = {
+  list: [], zTop: 100, active: null,
+  open(appId){
+    const app = Apps[appId]; if(!app) return;
+    if(app.single){
+      const existing = this.list.find(w=>w.appId===appId);
+      if(existing){ this.focus(existing); if(existing.minimized) this.unminimize(existing); return; }
+    }
+    const win = this.create(app);
+    return win;
+  },
+  create(app){
+    const winEl = el('div','win opening');
+    const w = Math.min(app.width, innerWidth-40);
+    const h = Math.min(app.height, innerHeight-120);
+    const offset = (this.list.length % 6) * 28;
+    winEl.style.width = w+'px'; winEl.style.height = h+'px';
+    winEl.style.left = clamp((innerWidth-w)/2 + offset - 60, 10, innerWidth-w-10)+'px';
+    winEl.style.top = clamp((innerHeight-h)/2 + offset - 30, 44, innerHeight-h-90)+'px';
+    winEl.style.zIndex = ++this.zTop;
+    winEl.innerHTML = `
+      <div class="win-titlebar">
+        <div class="win-traffic">
+          <div class="wt close" title="Close"></div>
+          <div class="wt min" title="Minimize"></div>
+          <div class="wt max" title="Maximize"></div>
+        </div>
+        <div class="win-title">${app.name}</div>
+        <div style="width:54px"></div>
+      </div>
+      <div class="win-body"></div>
+      <div class="win-resize wr-r"></div><div class="win-resize wr-b"></div><div class="win-resize wr-l"></div><div class="win-resize wr-t"></div>
+      <div class="win-resize wr-br"></div><div class="win-resize wr-bl"></div><div class="win-resize wr-tr"></div><div class="win-resize wr-tl"></div>`;
+    $('#windows').appendChild(winEl);
+    const win = { el:winEl, body:winEl.querySelector('.win-body'), titlebar:winEl.querySelector('.win-titlebar'), appId:app.id, app, minimized:false, maximized:false, prevRect:null, cleanup:null };
+    this.list.push(win);
+    app.render(win);
+    Sound.play('open');
+    this.focus(win);
+    this.bindControls(win);
+    this.updateDock();
+    setTimeout(()=> winEl.classList.remove('opening'), 400);
+    return win;
+  },
+  bindControls(win){
+    const t = win.el.querySelector('.win-traffic');
+    t.querySelector('.close').onclick = (e)=>{ e.stopPropagation(); this.close(win); };
+    t.querySelector('.min').onclick = (e)=>{ e.stopPropagation(); this.minimize(win); };
+    t.querySelector('.max').onclick = (e)=>{ e.stopPropagation(); this.toggleMax(win); };
+    win.titlebar.ondblclick = ()=> this.toggleMax(win);
+    win.el.addEventListener('pointerdown', ()=> this.focus(win), true);
+    this.enableDrag(win);
+    this.enableResize(win);
+  },
+  enableDrag(win){
+    let sx, sy, sl, st, dragging=false;
+    win.titlebar.addEventListener('pointerdown', (e)=>{
+      if(e.target.classList.contains('wt')) return;
+      if(win.maximized) return;
+      dragging=true;
+      sx=e.clientX; sy=e.clientY; sl=parseInt(win.el.style.left); st=parseInt(win.el.style.top);
+      win.titlebar.setPointerCapture(e.pointerId);
+    });
+    win.titlebar.addEventListener('pointermove', (e)=>{
+      if(!dragging) return;
+      let nl = sl + (e.clientX-sx), nt = st + (e.clientY-sy);
+      nt = Math.max(38, nt);
+      win.el.style.left = nl+'px'; win.el.style.top = nt+'px';
+      // snap hints
+      if(e.clientX <= 6){ win.el.style.opacity='0.85'; }
+      else if(e.clientX >= innerWidth-6){ win.el.style.opacity='0.85'; }
+      else win.el.style.opacity='1';
+    });
+    win.titlebar.addEventListener('pointerup', (e)=>{
+      if(!dragging) return; dragging=false;
+      // snap to halves
+      if(e.clientX <= 6){ this.snap(win,'left'); }
+      else if(e.clientX >= innerWidth-6){ this.snap(win,'right'); }
+      else if(e.clientY <= 40){ this.toggleMax(win); }
+      win.el.style.opacity='1';
+    });
+  },
+  enableResize(win){
+    const handles = win.el.querySelectorAll('.win-resize');
+    handles.forEach(h=>{
+      let sx,sy,sw,sh,sl,st,resizing=false;
+      const cls = h.className.replace('win-resize wr-','');
+      h.addEventListener('pointerdown', (e)=>{
+        e.stopPropagation();
+        if(win.maximized) return;
+        resizing=true;
+        sx=e.clientX; sy=e.clientY;
+        sw=win.el.offsetWidth; sh=win.el.offsetHeight;
+        sl=parseInt(win.el.style.left); st=parseInt(win.el.style.top);
+        h.setPointerCapture(e.pointerId);
+      });
+      h.addEventListener('pointermove', (e)=>{
+        if(!resizing) return;
+        const dx=e.clientX-sx, dy=e.clientY-sy;
+        let nw=sw, nh=sh, nl=sl, nt=st;
+        if(cls.includes('r')) nw = Math.max(280, sw+dx);
+        if(cls.includes('b')) nh = Math.max(180, sh+dy);
+        if(cls.includes('l')){ nw = Math.max(280, sw-dx); nl = sl + (sw-nw); }
+        if(cls.includes('t')){ nh = Math.max(180, sh-dy); nt = st + (sh-nh); }
+        win.el.style.width=nw+'px'; win.el.style.height=nh+'px';
+        win.el.style.left=nl+'px'; win.el.style.top=nt+'px';
+      });
+      h.addEventListener('pointerup', ()=> resizing=false);
+    });
+  },
+  snap(win, side){
+    const h = innerHeight - 100;
+    if(side==='left'){ win.el.style.left='4px'; win.el.style.top='44px'; win.el.style.width=(innerWidth/2-6)+'px'; win.el.style.height=h+'px'; }
+    if(side==='right'){ win.el.style.left=(innerWidth/2+2)+'px'; win.el.style.top='44px'; win.el.style.width=(innerWidth/2-6)+'px'; win.el.style.height=h+'px'; }
+    Sound.play('click');
+  },
+  focus(win){
+    if(this.active === win) return;
+    this.list.forEach(w=> w.el.classList.add('inactive'));
+    win.el.classList.remove('inactive');
+    win.el.style.zIndex = ++this.zTop;
+    this.active = win;
+  },
+  close(win){
+    if(win.cleanup) win.cleanup();
+    win.el.classList.add('closing');
+    Sound.play('close');
+    setTimeout(()=>{
+      win.el.remove();
+      this.list = this.list.filter(w=>w!==win);
+      if(this.active===win) this.active = this.list[this.list.length-1] || null;
+      if(this.active) this.focus(this.active);
+      this.updateDock();
+    }, 260);
+  },
+  minimize(win){
+    win.el.classList.add('minimizing');
+    Sound.play('minimize');
+    win.minimized = true;
+    setTimeout(()=>{ win.el.style.display='none'; win.el.classList.remove('minimizing'); }, 400);
+    if(this.active===win){ this.active=null; const next=this.list.filter(w=>!w.minimized).pop(); if(next) this.focus(next); }
+    this.updateDock();
+  },
+  unminimize(win){
+    win.minimized=false; win.el.style.display='';
+    win.el.classList.add('opening');
+    setTimeout(()=> win.el.classList.remove('opening'), 400);
+    this.focus(win);
+    this.updateDock();
+  },
+  toggleMax(win){
+    if(win.maximized){
+      win.maximized=false; win.el.classList.remove('maximized');
+      if(win.prevRect){ win.el.style.left=win.prevRect.l; win.el.style.top=win.prevRect.t; win.el.style.width=win.prevRect.w; win.el.style.height=win.prevRect.h; }
+    } else {
+      win.prevRect = { l:win.el.style.left, t:win.el.style.top, w:win.el.style.width, h:win.el.style.height };
+      win.maximized=true; win.el.classList.add('maximized');
+      win.el.style.left='0px'; win.el.style.top='38px'; win.el.style.width=innerWidth+'px'; win.el.style.height=(innerHeight-38)+'px';
+    }
+    Sound.play('click');
+  },
+  updateDock(){ $$('.dock-item').forEach(d=>{ const id=d.dataset.app; d.classList.toggle('running', this.list.some(w=>w.appId===id)); }); },
+  cycle(delta){
+    const visible = this.list.filter(w=>!w.minimized);
+    if(visible.length<2) return;
+    const i = visible.indexOf(this.active);
+    const next = visible[(i+delta+visible.length)%visible.length];
+    if(next) this.focus(next);
+  }
+};
+
+/* ---------- DOCK ---------- */
+const Dock = {
+  el: null, items: [],
+  apps: ['finder','browser','notes','calc','music','photos','terminal','code','weather','clock','calendar','settings','store','activity','wallpapers','themestudio','downloads','trash'],
+  init(){
+    this.el = $('#dock');
+    this.build();
+    this.bindMagnify();
+  },
+  build(){
+    this.el.innerHTML = '';
+    this.items = [];
+    const sep = el('div','dock-sep');
+    let placed = false;
+    this.apps.forEach((id,i)=>{
+      const app = Apps[id]; if(!app) return;
+      const item = el('div','dock-item');
+      item.dataset.app = id;
+      item.innerHTML = `<div class="dock-icon" style="background:${app.color}">${app.glyph}<div class="dock-reflection"><div style="background:${app.color}"></div></div></div><div class="dock-running"></div><div class="dock-tip">${app.name}</div>`;
+      item.onclick = ()=>{ WM.open(id); item.classList.add('dock-bounce'); setTimeout(()=>item.classList.remove('dock-bounce'),600); };
+      this.el.appendChild(item);
+      this.items.push(item);
+      if(id==='trash' && !placed){ /* no sep for trash at end */ }
+    });
+    // separator before trash
+    const trashIdx = this.apps.indexOf('trash');
+    if(trashIdx>0){ const sepEl = el('div','dock-sep'); this.el.insertBefore(sepEl, this.items[trashIdx]); }
+    if(State.dockPos==='left'){ this.el.classList.add('left'); this.el.parentElement.style.left='10px'; this.el.parentElement.style.right='auto'; this.el.parentElement.style.bottom='50%'; this.el.parentElement.style.transform='translateY(50%)'; }
+    else { this.el.classList.remove('left'); this.el.parentElement.style.left='50%'; this.el.parentElement.style.right='auto'; this.el.parentElement.style.bottom='10px'; this.el.parentElement.style.transform='translateX(-50%)'; }
+  },
+  bindMagnify(){
+    const maxScale = 1.6, range = 110;
+    this.el.addEventListener('pointermove', (e)=>{
+      if(!State.mouseEffects) return;
+      const dockRect = this.el.getBoundingClientRect();
+      this.items.forEach(item=>{
+        const r = item.getBoundingClientRect();
+        const cx = r.left + r.width/2;
+        const cy = r.top + r.height/2;
+        let dist;
+        if(State.dockPos==='left') dist = Math.abs(e.clientY - cy);
+        else dist = Math.abs(e.clientX - cx);
+        if(dist < range){
+          const t = 1 - dist/range;
+          const scale = 1 + (maxScale-1) * Math.pow(t, 1.5);
+          item.style.transform = `scale(${scale}) translateY(${-(scale-1)*12}px)`;
+        } else {
+          item.style.transform = '';
+        }
+      });
+    });
+    this.el.addEventListener('pointerleave', ()=>{ this.items.forEach(item=> item.style.transform=''); });
+  }
+};
+function rebuildDock(){ Dock.build(); }
+
+/* ---------- NOTIFICATIONS ---------- */
+function notify(title, msg, icon='🔔'){
+  const stack = $('#notif-stack');
+  const n = el('div','notif');
+  n.innerHTML = `<div class="n-ic" style="background:linear-gradient(135deg,var(--accent),var(--accent-2))">${icon}</div><div class="n-body"><div class="n-title">${title}</div><div class="n-msg">${msg}</div></div><button class="n-close">✕</button>`;
+  stack.appendChild(n);
+  Sound.play('notif');
+  const dismiss = ()=>{ n.classList.add('out'); setTimeout(()=>n.remove(), 300); };
+  n.querySelector('.n-close').onclick = dismiss;
+  setTimeout(dismiss, 4500);
+}
+
+/* ---------- CONTEXT MENU ---------- */
+const Ctx = {
+  el: null,
+  show(x, y, items){
+    this.hide();
+    const m = el('div','ctx-menu');
+    items.forEach(it=>{
+      if(it === 'sep'){ m.appendChild(el('div','ctx-sep')); return; }
+      const e = el('div','ctx-item');
+      e.innerHTML = `<span class="ctx-ic">${it.icon||''}</span><span>${it.label}</span>`;
+      e.onclick = ()=>{ this.hide(); it.action && it.action(); Sound.play('click'); };
+      m.appendChild(e);
+    });
+    document.body.appendChild(m);
+    m.style.left = Math.min(x, innerWidth - m.offsetWidth - 10)+'px';
+    m.style.top = Math.min(y, innerHeight - m.offsetHeight - 10)+'px';
+    this.el = m;
+  },
+  hide(){ if(this.el){ this.el.remove(); this.el=null; } }
+};
+document.addEventListener('pointerdown', (e)=>{
+  if(!e.target.closest('.ctx-menu')) Ctx.hide();
+});
+
+/* ---------- SPOTLIGHT ---------- */
+const Spotlight = {
+  open: false, sel: 0, results: [],
+  toggle(){
+    this.open = !this.open;
+    $('#spotlight').classList.toggle('show', this.open);
+    if(this.open){ const inp=$('#spotInput'); inp.value=''; inp.focus(); this.search(''); }
+  },
+  init(){
+    const inp = $('#spotInput');
+    inp.addEventListener('input', ()=> this.search(inp.value));
+    inp.addEventListener('keydown', (e)=>{
+      if(e.key==='ArrowDown'){ this.sel = Math.min(this.sel+1, this.results.length-1); this.render(); }
+      else if(e.key==='ArrowUp'){ this.sel = Math.max(this.sel-1, 0); this.render(); }
+      else if(e.key==='Enter'){ if(this.results[this.sel]) this.launch(this.results[this.sel]); }
+      else if(e.key==='Escape') this.toggle();
+    });
+  },
+  search(q){
+    q = q.toLowerCase().trim();
+    this.results = [];
+    if(!q){ this.results = Object.values(Apps).slice(0,8); }
+    else {
+      Object.values(Apps).forEach(a=>{ if(a.name.toLowerCase().includes(q) || a.id.includes(q)) this.results.push({type:'app', ...a}); });
+      const cmds = ['help','clear','date','reboot','shutdown','neofetch','matrix','open settings','theme dark'];
+      cmds.forEach(c=>{ if(c.includes(q)) this.results.push({type:'cmd', name:c, glyph:'⌘', color:'linear-gradient(135deg,#6b7280,#374151)', id:'cmd_'+c}); });
+    }
+    this.sel = 0;
+    this.render();
+  },
+  render(){
+    const r = $('#spotResults');
+    r.innerHTML = '';
+    if(!this.results.length){ r.innerHTML = '<div style="padding:20px;text-align:center;color:var(--txt-faint)">No results</div>'; return; }
+    const group = el('div','spot-group','Applications & Commands');
+    r.appendChild(group);
+    this.results.forEach((res,i)=>{
+      const e = el('div','spot-res'+(i===this.sel?' sel':''));
+      e.innerHTML = `<div class="sr-ic" style="background:${res.color||'#666'}">${res.glyph||'📦'}</div><div><div>${res.name}</div><div class="sr-meta">${res.type==='cmd'?'Command':'Application'}</div></div>`;
+      e.onclick = ()=> this.launch(res);
+      e.onmousemove = ()=>{ this.sel=i; this.render(); };
+      r.appendChild(e);
+    });
+  },
+  launch(res){
+    this.toggle();
+    if(res.type==='cmd'){
+      const term = WM.open('terminal');
+      setTimeout(()=>{ const t=$('#term'); if(t){ const inp=t.querySelectorAll('input'); if(inp.length) inp[inp.length-1].value=res.name.replace('open ','').replace('theme ','theme '), inp[inp.length-1].dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'})); } }, 100);
+    } else {
+      WM.open(res.id);
+    }
+  }
+};
+
+/* ---------- CONTROL CENTER ---------- */
+const Control = {
+  open: false,
+  toggle(){
+    this.open = !this.open;
+    $('#control').classList.toggle('show', this.open);
+    $('#mbControl').classList.toggle('on', this.open);
+  },
+  init(){
+    $('#mbControl').onclick = (e)=>{ e.stopPropagation(); this.toggle(); Sound.play('click'); };
+    $('#control').onclick = (e)=> e.stopPropagation();
+    document.addEventListener('pointerdown', (e)=>{ if(this.open && !e.target.closest('#control') && !e.target.closest('#mbControl')) this.toggle(); });
+    const tiles = [
+      ['ccWifi','wifi'], ['ccBt','bt'], ['ccDark','dark'], ['ccFocus','focus'], ['ccNight','night'], ['ccAir','air']
+    ];
+    tiles.forEach(([id,key])=>{
+      const t = $('#'+id);
+      const on = store.get('cc_'+key, key==='wifi'||key==='bt');
+      if(on) t.classList.add('on');
+      t.onclick = ()=>{ t.classList.toggle('on'); store.set('cc_'+key, t.classList.contains('on')); Sound.play('click'); if(key==='dark'){ State.theme = t.classList.contains('on')?'dark':'light'; applyState(); } if(key==='air'){ notify('Airplane Mode', t.classList.contains('on')?'Enabled':'Disabled','✈️'); } };
+    });
+    const bright = $('#ccBright');
+    bright.oninput = (e)=>{ const v=e.target.value; $('#ccBrightVal').textContent=v+'%'; $('#desktop').style.filter=`brightness(${v/100})`; };
+    const vol = $('#ccVol');
+    vol.oninput = (e)=>{ const v=e.target.value; $('#ccVolVal').textContent=v+'%'; Sound.setVol(v/100); };
+  }
+};
+
+/* ---------- DESKTOP ICONS ---------- */
+function buildDesktopIcons(){
+  const wrap = $('#desktop-icons');
+  wrap.innerHTML='';
+  const icons = [
+    {n:'Files', i:'📁', c:'linear-gradient(135deg,#febc2e,#ff8a3c)', app:'finder', x:20, y:60},
+    {n:'Browser', i:'🌐', c:'linear-gradient(135deg,#27e08a,#2a7bff)', app:'browser', x:20, y:160},
+    {n:'Terminal', i:'⌨️', c:'linear-gradient(135deg,#1a1a2e,#16213e)', app:'terminal', x:20, y:260},
+    {n:'Settings', i:'⚙️', c:'linear-gradient(135deg,#6b7280,#374151)', app:'settings', x:20, y:360},
+    {n:'Trash', i:'🗑️', c:'linear-gradient(135deg,#6b7280,#374151)', app:'trash', x:20, y:460},
+  ];
+  icons.forEach(ic=>{
+    const e = el('div','desk-icon');
+    e.style.left = ic.x+'px'; e.style.top = ic.y+'px';
+    e.innerHTML = `<div class="di-glyph" style="background:${ic.c}">${ic.i}</div><div class="di-label">${ic.n}</div>`;
+    e.ondblclick = ()=> WM.open(ic.app);
+    e.onclick = (ev)=>{ ev.stopPropagation(); $$('.desk-icon').forEach(x=>x.classList.remove('sel')); e.classList.add('sel'); };
+    wrap.appendChild(e);
+  });
+}
+
+/* ---------- CONTEXT MENU (desktop) ---------- */
+function bindDesktopContext(){
+  $('#desktop').addEventListener('contextmenu', (e)=>{
+    if(e.target.closest('.win') || e.target.closest('#dock') || e.target.closest('#menubar') || e.target.closest('#widgets')) return;
+    e.preventDefault();
+    Ctx.show(e.clientX, e.clientY, [
+      {icon:'📁', label:'New Folder', action:()=> notify('Finder','Folder created','📁')},
+      {icon:'📝', label:'New Note', action:()=> WM.open('notes')},
+      {icon:'⌨️', label:'Open Terminal', action:()=> WM.open('terminal')},
+      'sep',
+      {icon:'🔄', label:'Refresh', action:()=>{ $('#desktop').style.opacity='0'; setTimeout(()=>$('#desktop').style.opacity='1',200); }},
+      {icon:' sorted', label:'Sort By', action:()=> notify('Desktop','Sorting items')},
+      'sep',
+      {icon:'🖼️', label:'Change Wallpaper', action:()=> WM.open('wallpapers')},
+      {icon:'🎨', label:'Personalize', action:()=> WM.open('settings')},
+      'sep',
+      {icon:'⚙️', label:'Settings', action:()=> WM.open('settings')},
+    ]);
+  });
+}
+
+/* ---------- ALT-TAB ---------- */
+const AltTab = {
+  open: false, idx: 0,
+  show(){
+    const visible = WM.list.filter(w=>!w.minimized);
+    if(visible.length<2){ this.hide(); return; }
+    this.open = true;
+    $('#alttab').classList.add('show');
+    const strip = $('#alttabStrip');
+    strip.innerHTML='';
+    visible.forEach((w,i)=>{
+      const e = el('div','alttab-thumb'+(i===this.idx?' sel':''));
+      e.innerHTML = `<div class="at-ic">${w.app.glyph}</div><div class="at-name">${w.app.name}</div>`;
+      strip.appendChild(e);
+    });
+  },
+  next(){
+    const visible = WM.list.filter(w=>!w.minimized);
+    if(!visible.length) return;
+    this.idx = (this.idx+1) % visible.length;
+    this.show();
+  },
+  hide(){
+    if(!this.open) return;
+    this.open=false;
+    $('#alttab').classList.remove('show');
+    const visible = WM.list.filter(w=>!w.minimized);
+    if(visible[this.idx]) WM.focus(visible[this.idx]);
+    this.idx = 0;
+  }
+};
+
+/* ---------- KEYBOARD SHORTCUTS ---------- */
+function bindKeys(){
+  let altDown = false;
+  document.addEventListener('keydown', (e)=>{
+    // Spotlight: Cmd/Ctrl + Space
+    if((e.metaKey||e.ctrlKey) && e.code==='Space'){ e.preventDefault(); Spotlight.toggle(); return; }
+    // Alt+Tab
+    if(e.key==='Tab' && e.altKey){ e.preventDefault(); if(!AltTab.open){ AltTab.idx=0; AltTab.show(); } else AltTab.next(); return; }
+    if(AltTab.open && e.key==='Alt'){ /* will trigger on keyup */ }
+    // Escape closes overlays
+    if(e.key==='Escape'){ if(Spotlight.open) Spotlight.toggle(); if(Control.open) Control.toggle(); Ctx.hide(); }
+    // Cmd+Q closes active window
+    if((e.metaKey||e.ctrlKey) && e.key==='q' && WM.active){ e.preventDefault(); WM.close(WM.active); }
+    // Cmd+W minimize
+    if((e.metaKey||e.ctrlKey) && e.key==='w' && WM.active){ e.preventDefault(); WM.minimize(WM.active); }
+    // Cmd+M
+    if((e.metaKey||e.ctrlKey) && e.key==='m' && WM.active){ e.preventDefault(); WM.toggleMax(WM.active); }
+  });
+  document.addEventListener('keyup', (e)=>{
+    if(e.key==='Alt' && AltTab.open) AltTab.hide();
+  });
+}
+
+/* ---------- MENU BAR ---------- */
+function bindMenuBar(){
+  $('#mbLogo').onclick = ()=> WM.open('about');
+  $('#mbSearch').onclick = ()=> Spotlight.toggle();
+  $('#mbNotif').onclick = ()=>{ notify('Notifications','You have 3 new notifications','🔔'); };
+  $('#mbBattery').onclick = ()=> notify('Battery','78% — 4 hours remaining','🔋');
+  $('#mbWifi').onclick = ()=> notify('Wi-Fi','Connected to NebulaNet','📶');
+  $('#mbTime').onclick = ()=> WM.open('clock');
+  $$('.mb-item').forEach(m=> m.onclick = ()=>{ $$('.mb-item').forEach(x=>x.classList.remove('active')); m.classList.add('active'); setTimeout(()=>m.classList.remove('active'), 800); Sound.play('click'); });
+}
+
+/* ---------- SYSTEM STATS SIM ---------- */
+const SysSim = {
+  cpu: 20, ram: 40, iv: null,
+  init(){
+    this.iv = setInterval(()=>{
+      this.cpu = clamp(this.cpu + rand(-6,6), 5, 85);
+      this.ram = clamp(this.ram + rand(-3,3), 20, 80);
+      $('#wCpuVal').textContent = Math.round(this.cpu)+'%';
+      $('#wCpuBar').style.width = this.cpu+'%';
+      $('#wRamVal').textContent = Math.round(this.ram)+'%';
+      $('#wRamBar').style.width = this.ram+'%';
+    }, 2000);
+  }
+};
+
+/* ---------- STICKY NOTE PERSIST ---------- */
+function bindSticky(){
+  const note = $('#wNoteBody');
+  const saved = store.get('stickyNote', note.textContent);
+  note.textContent = saved;
+  note.addEventListener('input', ()=> store.set('stickyNote', note.textContent));
+}
+
+/* ---------- BOOT / LOCK / LOGIN ---------- */
+function boot(){
+  const bar = $('#bootBar');
+  let p = 0;
+  Sound.init();
+  const iv = setInterval(()=>{
+    p += rand(4,12);
+    if(p>=100){ p=100; clearInterval(iv); setTimeout(finishBoot, 500); }
+    bar.style.width = p+'%';
+  }, 180);
+}
+function finishBoot(){
+  Sound.play('startup');
+  $('#boot').style.opacity = '0';
+  setTimeout(()=>{
+    $('#boot').classList.add('hidden');
+    showLock();
+  }, 900);
+}
+function showLock(){
+  State.locked = true;
+  $('#lock').classList.remove('hidden');
+  $('#lockInput').focus();
+}
+function unlock(){
+  State.locked = false;
+  $('#lock').classList.add('unlocking');
+  Sound.play('open');
+  setTimeout(()=>{
+    $('#lock').classList.add('hidden','unlocking');
+    $('#desktop').classList.add('ready');
+    State.booted = true;
+    notify('Welcome to NebulaOS','Click the dock to launch apps. Press ⌘/Ctrl+Space for search.','🌟');
+  }, 700);
+}
+
+function reboot(){
+  Sound.play('shutdown');
+  $('#desktop').style.opacity='0';
+  setTimeout(()=>{
+    location.reload();
+  }, 800);
+}
+function shutdown(){
+  Sound.play('shutdown');
+  $('#desktop').style.opacity='0';
+  setTimeout(()=>{
+    document.body.innerHTML = '<div style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px;letter-spacing:2px">SYSTEM OFF — refresh to restart</div>';
+  }, 800);
+}
+
+/* ---------- INIT ---------- */
+function init(){
+  applyState();
+  Dock.init();
+  buildDesktopIcons();
+  bindDesktopContext();
+  Spotlight.init();
+  Control.init();
+  bindMenuBar();
+  bindKeys();
+  bindSticky();
+  Clock.init();
+  Particles.init();
+  Parallax.init();
+  FPS.loop();
+  SysSim.init();
+  // lock handlers
+  $('#lockGo').onclick = unlock;
+  $('#lockInput').onkeydown = (e)=>{ if(e.key==='Enter') unlock(); };
+  $('#lockAvatar').onclick = ()=> $('#lockInput').focus();
+  // start boot
+  boot();
+  // resize handling for maximized windows
+  window.addEventListener('resize', ()=>{
+    WM.list.forEach(w=>{ if(w.maximized){ w.el.style.width=innerWidth+'px'; w.el.style.height=(innerHeight-38)+'px'; } });
+  });
+}
+init();
+
+})();
+</script>
+</body>
+</html>
